@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import Link from "next/link";
+import { HoiFinlo } from "@/components/HoiFinlo";
 import { HieuUngCuon } from "@/components/ChuyenDong";
 import { GoiYCaiIos } from "@/components/HuongDanIos";
 import { Logo } from "@/components/Logo";
@@ -74,6 +75,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <HieuUngCuon />
         </Suspense>
         <GoiYCaiIos />
+        {/* Khung Hỏi Finlo ở góc phải dưới, đọc đường dẫn để ẩn ở trạm biểu đồ */}
+        <Suspense fallback={null}>
+          <HoiFinlo />
+        </Suspense>
 
         <footer className="group/chan border-t border-vien-toi bg-toi text-chu-toi">
           <div className="mx-auto flex max-w-7xl">

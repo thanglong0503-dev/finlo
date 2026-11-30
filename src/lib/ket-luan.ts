@@ -217,9 +217,15 @@ export const DIEU_KIEN_DAU_CO = [
   "Số nguồn ủng hộ nhiều hơn số nguồn cảnh báo",
 ];
 
+// Chấm toàn bộ mã đã có Fin Rating theo giá mới (dùng cho trang Kết luận và khung Hỏi Finlo)
+export function chamTatCa(giaMoi: Map<string, number>) {
+  const moc = dongTien.ngay;
+  return fr.ds.map((d) => ({ d, k: danhGia(d, giaMoi.get(d.ma) ?? d.gia, moc) }));
+}
+
 export function ketLuanFinlo(giaMoi: Map<string, number>, soMa = 10) {
   const moc = dongTien.ngay;
-  const ds = fr.ds.map((d) => ({ d, k: danhGia(d, giaMoi.get(d.ma) ?? d.gia, moc) }));
+  const ds = chamTatCa(giaMoi);
 
   const tichSan = ds
     .filter(({ d, k }) => {
