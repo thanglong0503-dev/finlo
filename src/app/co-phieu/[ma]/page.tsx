@@ -1,3 +1,4 @@
+import finRating from "@/data/fin-rating.json";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -32,8 +33,15 @@ async function TinBaoMa({ ma, dsMa }: { ma: string; dsMa: string[] }) {
 }
 
 export async function generateMetadata({ params }: PageProps<"/co-phieu/[ma]">): Promise<Metadata> {
-  const { ma } = await params;
-  return { title: `${ma.toUpperCase()} — Tổng quan cổ phiếu` };
+  const MA = (await params).ma.toUpperCase();
+  const ten = (finRating.ds as { ma: string; ten: string }[]).find((d) => d.ma === MA)?.ten;
+  const moTa = `Giá ${MA}${ten ? ` (${ten})` : ""} hôm nay, biểu đồ, báo cáo tài chính, định giá và Fin Rating trên Finlo.`;
+  return {
+    title: `${MA} — Tổng quan cổ phiếu`,
+    description: moTa,
+    openGraph: { title: `${MA}${ten ? ` · ${ten}` : ""}`, description: moTa },
+    alternates: { canonical: `/co-phieu/${MA}` },
+  };
 }
 
 // params chỉ có khi có request, nên phần nội dung được stream sau khung trang

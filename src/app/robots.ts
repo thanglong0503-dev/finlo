@@ -27,5 +27,6 @@ export default function robots(): MetadataRoute.Robots {
       { userAgent: "*", allow: "/", disallow: "/api/" },
     ],
     host: "https://www.finlo.id.vn",
+    sitemap: "https://www.finlo.id.vn/sitemap.xml",
   };
 }

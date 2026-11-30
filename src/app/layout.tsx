@@ -22,6 +22,10 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: { default: "Finlo — Nền tảng theo dõi đa lớp tài sản", template: "%s · Finlo" },
   description: "Theo dõi chứng khoán, hàng hoá, kim loại quý và tài sản số trong một nơi.",
+  // Đường dẫn gốc để ảnh chia sẻ (opengraph-image) thành link tuyệt đối khi dán lên Zalo, Facebook
+  metadataBase: new URL("https://www.finlo.id.vn"),
+  openGraph: { siteName: "Finlo", locale: "vi_VN", type: "website" },
+  twitter: { card: "summary_large_image" },
   // Mở từ màn hình chính iPhone như một ứng dụng riêng
   appleWebApp: { capable: true, title: "Finlo", statusBarStyle: "black-translucent" },
 };
