@@ -6,6 +6,7 @@ import { chamTatCa } from "@/lib/ket-luan";
 import type { DongDanhSach, KetQuaHoi, TheMaHoi, TraLoi } from "@/lib/hoi-finlo-kieu";
 import type { KetQuaFinRating } from "@/lib/fin-rating";
 import { layBangGia } from "@/lib/mofi";
+import { coGemini, goiGemini } from "@/lib/gemini";
 
 const fr = finRatingTho as unknown as KetQuaFinRating;
 const TEN_NGANH: Record<string, string> = Object.fromEntries(Object.entries(fr.nganh).map(([k, v]) => [k, v.ten]));
@@ -183,7 +184,8 @@ function timTheoTen(q: string, ds: { ma: string; ten: string; giaTri20?: number 
     .map((d) => d.ma);
 }
 
-export async function hoiFinlo(cauHoi: string): Promise<KetQuaHoi> {
+// Trả lời theo quy tắc cố định (không AI)
+async function hoiQuyTac(cauHoi: string): Promise<KetQuaHoi> {
   const th = await layTongHop();
   const cau = cauHoi.trim().slice(0, 200);
   const q = ` ${khongDau(cau).replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ")} `;
@@ -278,4 +280,124 @@ export async function hoiFinlo(cauHoi: string): Promise<KetQuaHoi> {
   const dsTra = traLoi[0];
   if (dsTra.loai === "danh-sach" && dsTra.ds.length === 0) traLoi[0] = { loai: "chu", noiDung: "Hôm nay chưa có mã nào thoả điều kiện này." };
   return ket(nganh.length ? [`Mã tích sản ${TEN_NGANH[nganh[0]].toLowerCase()}`, `${TEN_NGANH[nganh[0]]} rẻ`, `Cổ tức ${TEN_NGANH[nganh[0]].toLowerCase()}`] : GOI_Y_MAC_DINH);
+}
+
+// ---------------- Gemini: hiểu câu hỏi tự do và viết tóm tắt từ số liệu Finlo ----------------
+// AI chỉ làm hai việc: (1) đổi câu hỏi tự do thành câu lệnh mà bộ quy tắc hiểu, (2) viết vài câu tóm tắt dựa đúng trên số liệu
+// Finlo vừa tra được. Mọi con số vẫn do Finlo tính, AI không được tự đưa số liệu hay khuyên mua bán.
+
+type YDinh = {
+  loai: "ma" | "so-sanh" | "danh-sach" | "kien-thuc" | "ngoai-pham-vi";
+  ma: string[];
+  tieuChi: "tich-san" | "dau-co" | "re" | "co-tuc" | "khoi-ngoai-mua" | "khoi-ngoai-ban" | "xu-huong" | "fin-rating" | "";
+  nganh: string;
+  giaiThich: string;
+};
+
+const LUOC_DO_Y_DINH = {
+  type: "OBJECT",
+  properties: {
+    loai: { type: "STRING", enum: ["ma", "so-sanh", "danh-sach", "kien-thuc", "ngoai-pham-vi"] },
+    ma: { type: "ARRAY", items: { type: "STRING" } },
+    tieuChi: { type: "STRING", enum: ["tich-san", "dau-co", "re", "co-tuc", "khoi-ngoai-mua", "khoi-ngoai-ban", "xu-huong", "fin-rating", ""] },
+    nganh: { type: "STRING" },
+    giaiThich: { type: "STRING" },
+  },
+  required: ["loai", "ma", "tieuChi", "nganh", "giaiThich"],
+};
+
+const CUM_TIEU_CHI: Record<string, string> = {
+  "tich-san": "mã tích sản",
+  "dau-co": "mã đầu cơ",
+  re: "rẻ",
+  "co-tuc": "cổ tức cao",
+  "khoi-ngoai-mua": "khối ngoại mua",
+  "khoi-ngoai-ban": "khối ngoại bán",
+  "xu-huong": "xu hướng mạnh",
+  "fin-rating": "top",
+};
+
+// Chỉ lưu đệm câu trả lời thành công: lỗi hoặc quá hạn mức thì ném lỗi để lần sau hỏi lại
+async function hieuCauHoiLuu(cau: string): Promise<YDinh> {
+  "use cache: remote";
+  cacheLife("days");
+  const y = await goiGemini<YDinh>({
+    heThong: `Bạn phân loại câu hỏi của nhà đầu tư chứng khoán Việt Nam cho công cụ Hỏi Finlo. Chỉ trả JSON đúng lược đồ.
+- loai "ma": hỏi về 1 cổ phiếu (kể cả "có nên mua X", "X thế nào", hỏi bằng tên công ty/thương hiệu). Điền mã 3 ký tự sàn HOSE/HNX/UPCoM vào ma.
+- loai "so-sanh": hỏi so sánh hoặc chọn giữa 2-3 cổ phiếu. Điền các mã.
+- loai "danh-sach": muốn danh sách/gợi ý cổ phiếu theo tiêu chí. tieuChi: tich-san (dài hạn, an toàn, nắm giữ), dau-co (lướt sóng, ngắn hạn), re (định giá thấp, dưới giá trị), co-tuc, khoi-ngoai-mua, khoi-ngoai-ban, xu-huong (đang tăng mạnh), fin-rating (tốt nhất, chất lượng). nganh: tên ngành tiếng Việt nếu có (một trong: ${Object.values(TEN_NGANH).join(", ")}), không có thì "".
+- loai "kien-thuc": hỏi khái niệm đầu tư/tài chính (P/E là gì, cổ tức là gì...). giaiThich: giải thích tiếng Việt dễ hiểu, tối đa 70 từ, không khuyên mua bán mã nào.
+- loai "ngoai-pham-vi": không liên quan chứng khoán hoặc hỏi dự đoán giá tương lai, xin tín hiệu chắc chắn. giaiThich: một câu từ chối lịch sự.
+Các trường không dùng để "" hoặc [].`,
+    cauHoi: cau,
+    json: LUOC_DO_Y_DINH,
+    nhietDo: 0,
+    toiDaChu: 300,
+  });
+  if (!y) throw new Error("Gemini không trả lời");
+  return y;
+}
+const hieuCauHoi = (cau: string) => hieuCauHoiLuu(cau).catch(() => null);
+
+async function tomTatAILuu(cau: string, duLieu: string): Promise<string> {
+  "use cache: remote";
+  cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
+  const t = await goiGemini<string>({
+    heThong: `Bạn là trợ lý của Finlo, trả lời bằng tiếng Việt, ngắn gọn 2-4 câu, giọng trung lập.
+Chỉ dùng số liệu trong phần DỮ LIỆU FINLO, không thêm số liệu, tin tức hay dự đoán nào khác.
+Không khuyên mua, bán hay nắm giữ; không hứa lợi nhuận. Nếu người dùng hỏi "có nên mua", hãy tóm tắt điểm mạnh, điểm cần cảnh giác theo dữ liệu và nhắc họ tự cân nhắc.
+Không dùng markdown, không gạch đầu dòng, không emoji.`,
+    cauHoi: `CÂU HỎI: ${cau}\n\nDỮ LIỆU FINLO:\n${duLieu}`,
+    nhietDo: 0.3,
+    toiDaChu: 400,
+  });
+  if (!t) throw new Error("Gemini không trả lời");
+  return t;
+}
+const tomTatAI = (cau: string, duLieu: string) => tomTatAILuu(cau, duLieu).catch(() => null);
+
+const tomTatThe = (m: TheMaHoi) =>
+  `${m.ma} (${m.ten}, ${m.tenNganh ?? m.san}): giá ${(m.gia / 1000).toLocaleString("vi-VN")} nghìn đồng${m.phanTram != null ? `, hôm nay ${m.phanTram.toFixed(2)}%` : ""}; Fin Rating ${m.finRating}/10; điểm tích sản ${m.diemTichSan}, điểm đầu cơ ${m.diemDauCo}; ${
+    m.hangTichSan ? `đạt điều kiện danh sách tích sản hạng ${m.hangTichSan}` : m.hangDauCo ? `đạt điều kiện danh sách đầu cơ hạng ${m.hangDauCo}` : "chưa vào danh sách tích sản hay đầu cơ"
+  }; ${m.dongThuan.tot} nguồn ủng hộ, ${m.dongThuan.xau} nguồn cảnh báo.\n${m.nhanDinh.map((x) => `- [${x.huong === "tot" ? "ủng hộ" : x.huong === "xau" ? "cảnh báo" : "trung tính"}] ${x.nguon}: ${x.cau}`).join("\n")}`;
+
+const chuaHieu = (kq: KetQuaHoi) => kq.traLoi[0]?.loai === "chu" && kq.traLoi[0].noiDung.startsWith("Mình chưa hiểu");
+
+export async function hoiFinlo(cauHoi: string): Promise<KetQuaHoi> {
+  const cau = cauHoi.trim().slice(0, 200);
+  const kq0 = await hoiQuyTac(cau);
+  // Câu bộ quy tắc đã hiểu thì giữ nguyên cách trả lời cũ, không gọi AI. AI chỉ dành cho câu nằm ngoài các mẫu.
+  if (!coGemini() || !cau || !chuaHieu(kq0)) return kq0;
+  let kq = kq0;
+  {
+    const y = await hieuCauHoi(cau.toLowerCase().replace(/\s+/g, " "));
+    if (!y) return kq;
+    if (y.loai === "kien-thuc" || y.loai === "ngoai-pham-vi") {
+      kq = {
+        ...kq,
+        traLoi: [
+          {
+            loai: "ai",
+            noiDung: y.giaiThich || "Câu này nằm ngoài phạm vi Hỏi Finlo.",
+            ...(y.loai === "kien-thuc" ? { link: { nhan: "Từ điển thuật ngữ Finlo", href: "/thuat-ngu" } } : {}),
+          },
+        ],
+      };
+      return kq;
+    }
+    const lenh =
+      y.loai === "ma" ? y.ma.slice(0, 1).join(" ") : y.loai === "so-sanh" ? `so sánh ${y.ma.slice(0, 3).join(" ")}` : `${CUM_TIEU_CHI[y.tieuChi] ?? "top"} ${y.nganh}`.trim();
+    if (!lenh) return kq;
+    const moi = await hoiQuyTac(lenh);
+    if (chuaHieu(moi)) return kq;
+    kq = moi;
+  }
+
+  // Câu tự do dẫn tới thẻ mã: thêm vài câu tóm tắt trả lời đúng câu người dùng hỏi, dựa trên số liệu vừa tra
+  const the = kq.traLoi.flatMap((t) => (t.loai === "the" ? [t.the] : t.loai === "so-sanh" ? t.the : []));
+  if (the.length) {
+    const tt = await tomTatAI(cau, the.map(tomTatThe).join("\n\n"));
+    if (tt) kq = { ...kq, traLoi: [{ loai: "ai", noiDung: tt }, ...kq.traLoi] };
+  }
+  return kq;
 }

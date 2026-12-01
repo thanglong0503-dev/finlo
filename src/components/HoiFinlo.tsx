@@ -287,6 +287,18 @@ function TraLoiHien({ x }: { x: TraLoi }) {
         )}
       </div>
     );
+  if (x.loai === "ai")
+    return (
+      <div className="rounded-2xl rounded-bl-md border border-nhan/40 bg-nen-phu px-3.5 py-2.5 text-[14px]">
+        <p className="mb-1 text-[11px] font-semibold tracking-wide text-nhan uppercase">AI tóm tắt từ số liệu Finlo</p>
+        <p className="whitespace-pre-line">{x.noiDung}</p>
+        {x.link && (
+          <Link href={x.link.href} prefetch={false} className="mt-2 inline-block text-[13px] font-semibold text-nhan">
+            {x.link.nhan} →
+          </Link>
+        )}
+      </div>
+    );
   if (x.loai === "the") return <TheHoi m={x.the} />;
   if (x.loai === "so-sanh") return <SoSanhHoi ds={x.the} />;
   if (x.loai === "gia")

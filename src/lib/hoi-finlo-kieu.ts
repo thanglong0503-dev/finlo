@@ -26,6 +26,8 @@ export type TraLoi =
   | { loai: "so-sanh"; the: TheMaHoi[] }
   | { loai: "danh-sach"; tieuDe: string; moTa: string; tenChiSo: string; ds: DongDanhSach[]; xemThem?: { nhan: string; href: string } }
   | { loai: "gia"; ma: string; ten: string; san: string; gia: number; phanTram: number | null; loiDan: string }
-  | { loai: "chu"; noiDung: string; link?: { nhan: string; href: string } };
+  | { loai: "chu"; noiDung: string; link?: { nhan: string; href: string } }
+  // Đoạn do Gemini viết từ số liệu Finlo (chỉ có khi máy chủ đặt GEMINI_API_KEY)
+  | { loai: "ai"; noiDung: string; link?: { nhan: string; href: string } };
 
 export type KetQuaHoi = { traLoi: TraLoi[]; goiY: string[]; capNhat: string };
