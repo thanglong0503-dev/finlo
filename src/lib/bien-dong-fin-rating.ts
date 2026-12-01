@@ -22,6 +22,8 @@ export type DongBienDong = {
   hangMoi: number;
   // Trục đổi nhiều nhất, để biết vì sao điểm đổi
   truc: { ten: string; cu: number; moi: number } | null;
+  // Điểm từng trục [cũ, mới] theo thứ tự TRUC; null khi một trong hai lần thiếu số liệu
+  trucDayDu: ([number, number] | null)[];
 };
 
 export type KetQuaBienDong = { ngayCu: number; ngayMoi: number; tang: DongBienDong[]; giam: DongBienDong[] };
@@ -57,6 +59,11 @@ function tatCa(): DongBienDong[] {
       hangCu: c[1],
       hangMoi: d.hang,
       truc,
+      trucDayDu: TRUC.map((_, i) => {
+        const a = c[2 + i];
+        const b = d.truc[i];
+        return a != null && b != null ? [a, b] : null;
+      }),
     });
   }
   luu = kq;

@@ -154,7 +154,11 @@ async function chinh() {
   // Giữ điểm của lần chấm trước (gọn: mã -> [điểm, hạng, 7 trục]) để trang Fin Rating và Hỏi Finlo so biến động trong tuần
   try {
     const cu = JSON.parse(readFileSync(join(process.cwd(), "src/data/fin-rating.json"), "utf8")) as KetQuaFinRating;
-    if (cu.ngay !== kq.ngay) ghi("fin-rating-tuan-truoc.json", { ngay: cu.ngay, ds: Object.fromEntries(cu.ds.map((d) => [d.ma, [d.diem, d.hang, ...d.truc]])) });
+    if (cu.ngay !== kq.ngay) {
+      ghi("fin-rating-tuan-truoc.json", { ngay: cu.ngay, ds: Object.fromEntries(cu.ds.map((d) => [d.ma, [d.diem, d.hang, ...d.truc]])) });
+      // Chi tiết từng chỉ tiêu lần trước: Hỏi Finlo dùng để giải thích vì sao điểm đổi
+      ghi("fin-rating-chi-tiet-tuan-truoc.json", JSON.parse(readFileSync(join(process.cwd(), "src/data/fin-rating-chi-tiet.json"), "utf8")));
+    }
   } catch (e) {
     console.error("Không đọc được Fin Rating cũ", e);
   }

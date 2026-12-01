@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { BanTinAI } from "@/components/BanTinAI";
 import { NutTaiAnhBanTin } from "@/components/NutTaiAnhBanTin";
 import { ngayDayDu, ngayNgan, type BanTin, type MaBanTin, type NganhBanTin, type NgoaiMa } from "@/lib/cuoi-phien";
 import { diem, giaNghin, mauTangGiam, phanTram, thayDoi, tyDong } from "@/lib/dinh-dang";
@@ -61,6 +63,9 @@ export function BanTinNoiDung({ b, cacNgay }: { b: BanTin; cacNgay: string[] }) 
             <p key={d}>{d}</p>
           ))}
         </div>
+        <Suspense fallback={null}>
+          <BanTinAI ngay={b.ngay} />
+        </Suspense>
         <div className="mt-4">
           <NutTaiAnhBanTin banTin={b} />
         </div>

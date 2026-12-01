@@ -5,8 +5,12 @@ import finRatingTho from "@/data/fin-rating.json";
 import { chamTatCa } from "@/lib/ket-luan";
 import type { DongDanhMucHoi, DongDanhSach, KetQuaHoi, LuuYDanhMuc, TheMaHoi, TraLoi } from "@/lib/hoi-finlo-kieu";
 import { bienDongFinRating, bienDongMa, type DongBienDong } from "@/lib/bien-dong-fin-rating";
+import { giaiThichDiem } from "@/lib/giai-thich-diem";
+import { banTinMoiNhat, tomTatBanTin } from "@/lib/ban-tin-ai";
+import { doanhThuLoiNhuan, tinhChiSo } from "@/lib/tai-chinh";
+import type { GiaiThichDiem, TaiChinhHoi } from "@/lib/hoi-finlo-kieu";
 import type { KetQuaFinRating } from "@/lib/fin-rating";
-import { layBangGia } from "@/lib/mofi";
+import { layBangGia, layBaoCao } from "@/lib/mofi";
 import { coGemini, goiGemini } from "@/lib/gemini";
 
 const fr = finRatingTho as unknown as KetQuaFinRating;
@@ -230,6 +234,23 @@ async function hoiQuyTac(cauHoi: string): Promise<KetQuaHoi> {
     cungTen = tim.slice(1, 3);
   }
 
+  // 1a. Một mã kèm câu hỏi "vì sao điểm đổi" hoặc hỏi kết quả kinh doanh: trả lời chuyên sâu trước, thẻ mã sau
+  const motMa = ma.length === 1 && theoMa.has(ma[0]) && !/\bso sanh\b/.test(q) ? theoMa.get(ma[0])! : null;
+  if (motMa && /\b(vi sao|tai sao|ly do|giai thich|sao lai|vi dau)\b/.test(q)) {
+    const g = giaiThichDiem(motMa.ma);
+    if (g) {
+      traLoi.push({ loai: "giai-thich-diem", g }, { loai: "the", the: gon(motMa) });
+      return ket([`${motMa.ma} kết quả kinh doanh`, "Fin Rating tăng hạng", "Fin Rating giảm hạng", "Danh mục của tôi"]);
+    }
+  }
+  if (motMa && /\b(quy|bao cao|bctc|ket qua kinh doanh|kqkd|loi nhuan|doanh thu|tai chinh|lai lo|kinh doanh)\b/.test(q)) {
+    const t = await taiChinhHoi(motMa.ma, motMa.ten);
+    if (t) {
+      traLoi.push({ loai: "tai-chinh", t }, { loai: "the", the: gon(motMa) });
+      return ket([`Vì sao ${motMa.ma} đổi điểm`, ...(motMa.nganh ? [`Top ${TEN_NGANH[motMa.nganh]?.toLowerCase()}`] : []), "Mã tích sản"]);
+    }
+  }
+
   // 1. Một hoặc nhiều mã
   if (ma.length > 0) {
     const soSanh = ma.length >= 2 || /\bso sanh\b/.test(q);
@@ -302,7 +323,7 @@ async function hoiQuyTac(cauHoi: string): Promise<KetQuaHoi> {
   } else if (/\b(bitcoin|btc|eth|crypto|tien so|tien ma hoa|coin)\b/.test(q)) {
     traLoi.push({ loai: "chu", noiDung: "Hỏi Finlo hiện chỉ tổng hợp cổ phiếu. Giá tiền số trực tiếp, vốn hoá và chỉ số Sợ hãi & Tham lam có ở trang Tài sản số.", link: { nhan: "Mở Tài sản số", href: "/tai-san-so" } });
     return ket();
-  } else if (/\b(vn ?index|vni|thi truong|chi so)\b/.test(q)) {
+  } else if (/\b(vn ?index|vni|thi truong|chi so|phien hom nay|phien nay|ban tin|cuoi phien)\b/.test(q)) {
     traLoi.push({ loai: "chu", noiDung: "Toàn cảnh thị trường (chỉ số, bản đồ nhiệt, khối ngoại) có ở trang Tổng quan thị trường; tóm tắt sau phiên ở Bản tin cuối phiên.", link: { nhan: "Mở Tổng quan thị trường", href: "/thi-truong" } });
     return ket();
   } else {
@@ -320,7 +341,7 @@ async function hoiQuyTac(cauHoi: string): Promise<KetQuaHoi> {
 // Finlo vừa tra được. Mọi con số vẫn do Finlo tính, AI không được tự đưa số liệu hay khuyên mua bán.
 
 type YDinh = {
-  loai: "ma" | "so-sanh" | "danh-sach" | "kien-thuc" | "ngoai-pham-vi";
+  loai: "ma" | "so-sanh" | "danh-sach" | "tai-chinh" | "giai-thich-diem" | "thi-truong" | "kien-thuc" | "ngoai-pham-vi";
   ma: string[];
   tieuChi: "tich-san" | "dau-co" | "re" | "co-tuc" | "khoi-ngoai-mua" | "khoi-ngoai-ban" | "xu-huong" | "fin-rating" | "tang-hang" | "giam-hang" | "khong";
   nganh: string;
@@ -330,7 +351,7 @@ type YDinh = {
 const LUOC_DO_Y_DINH = {
   type: "OBJECT",
   properties: {
-    loai: { type: "STRING", enum: ["ma", "so-sanh", "danh-sach", "kien-thuc", "ngoai-pham-vi"] },
+    loai: { type: "STRING", enum: ["ma", "so-sanh", "danh-sach", "tai-chinh", "giai-thich-diem", "thi-truong", "kien-thuc", "ngoai-pham-vi"] },
     ma: { type: "ARRAY", items: { type: "STRING" } },
     tieuChi: { type: "STRING", enum: ["tich-san", "dau-co", "re", "co-tuc", "khoi-ngoai-mua", "khoi-ngoai-ban", "xu-huong", "fin-rating", "tang-hang", "giam-hang", "khong"] },
     nganh: { type: "STRING" },
@@ -361,6 +382,9 @@ async function hieuCauHoiLuu(cau: string): Promise<YDinh> {
 - loai "ma": hỏi về 1 cổ phiếu (kể cả "có nên mua X", "X thế nào", hỏi bằng tên công ty/thương hiệu). Điền mã 3 ký tự sàn HOSE/HNX/UPCoM vào ma.
 - loai "so-sanh": hỏi so sánh hoặc chọn giữa 2-3 cổ phiếu. Điền các mã.
 - loai "danh-sach": muốn danh sách/gợi ý cổ phiếu theo tiêu chí. tieuChi: tich-san (dài hạn, an toàn, nắm giữ), dau-co (lướt sóng, ngắn hạn), re (định giá thấp, dưới giá trị), co-tuc, khoi-ngoai-mua, khoi-ngoai-ban, xu-huong (đang tăng mạnh), fin-rating (tốt nhất, chất lượng), tang-hang (Fin Rating vừa cải thiện, được nâng điểm trong tuần), giam-hang (Fin Rating vừa xấu đi, bị hạ điểm). nganh: tên ngành tiếng Việt nếu có (một trong: ${Object.values(TEN_NGANH).join(", ")}), không có thì "".
+- loai "tai-chinh": hỏi kết quả kinh doanh, doanh thu, lợi nhuận, báo cáo tài chính của 1 cổ phiếu. Điền mã.
+- loai "giai-thich-diem": hỏi vì sao điểm Fin Rating hoặc xếp hạng của 1 cổ phiếu thay đổi. Điền mã.
+- loai "thi-truong": hỏi diễn biến thị trường, VN-Index, phiên hôm nay.
 - loai "kien-thuc": hỏi khái niệm đầu tư/tài chính (P/E là gì, cổ tức là gì...). giaiThich: giải thích tiếng Việt dễ hiểu, tối đa 70 từ, không khuyên mua bán mã nào.
 - loai "ngoai-pham-vi": không liên quan chứng khoán hoặc hỏi dự đoán giá tương lai, xin tín hiệu chắc chắn. giaiThich: một câu từ chối lịch sự.
 Các trường không dùng để "" hoặc [] (riêng tieuChi để "khong").`,
@@ -396,13 +420,59 @@ const tomTatThe = (m: TheMaHoi) =>
     m.hangTichSan ? `đạt điều kiện danh sách tích sản hạng ${m.hangTichSan}` : m.hangDauCo ? `đạt điều kiện danh sách đầu cơ hạng ${m.hangDauCo}` : "chưa vào danh sách tích sản hay đầu cơ"
   }; ${m.dongThuan.tot} nguồn ủng hộ, ${m.dongThuan.xau} nguồn cảnh báo.\n${m.nhanDinh.map((x) => `- [${x.huong === "tot" ? "ủng hộ" : x.huong === "xau" ? "cảnh báo" : "trung tính"}] ${x.nguon}: ${x.cau}`).join("\n")}`;
 
+// Kết quả kinh doanh 5 quý gần nhất từ báo cáo tài chính Mofi (triệu đồng -> tỷ đồng)
+async function taiChinhHoi(ma: string, ten: string): Promise<TaiChinhHoi | null> {
+  const bc = await layBaoCao(ma);
+  if (!bc || !bc.quy.length) return null;
+  const tatCa = doanhThuLoiNhuan(bc, 9);
+  const cungKy = (nay: number | null, truoc: number | null | undefined) => (nay != null && truoc != null && truoc > 0 ? (nay / truoc - 1) * 100 : null);
+  const quy = tatCa.slice(-5).map((k, i, mang) => {
+    const goc = tatCa.length - mang.length + i;
+    const truoc = tatCa[goc - 4];
+    return {
+      ky: k.ky,
+      doanhThu: k.doanhThu != null ? k.doanhThu / 1000 : null,
+      loiNhuan: k.loiNhuan != null ? k.loiNhuan / 1000 : null,
+      dtCungKy: cungKy(k.doanhThu, truoc?.doanhThu),
+      lnCungKy: cungKy(k.loiNhuan, truoc?.loiNhuan),
+    };
+  });
+  const cs = tinhChiSo(bc, 0, null);
+  const p = (x: number | null, le = 1) => (x == null ? null : `${x.toLocaleString("vi-VN", { maximumFractionDigits: le })}%`);
+  const chiSo = [
+    ["ROE 4 quý", p(cs.roe)],
+    ["ROA 4 quý", p(cs.roa)],
+    ["Biên lợi nhuận gộp", bc.loai === "thuong" ? p(cs.bienGop) : null],
+    ["Biên lợi nhuận ròng", p(cs.bienRong)],
+    ["Nợ phải trả / vốn chủ", cs.noTrenVon != null ? `${cs.noTrenVon.toLocaleString("vi-VN", { maximumFractionDigits: 2 })} lần` : null],
+  ].flatMap(([a, b]) => (b ? [{ ten: a!, giaTri: b }] : []));
+  return { ma, ten: tenGon(ten), quy, chiSo, nhanDoanhThu: bc.loai === "thuong" ? "Doanh thu" : "Thu nhập hoạt động" };
+}
+
+const ty1 = (x: number | null) => (x == null ? "?" : `${x.toLocaleString("vi-VN", { maximumFractionDigits: 0 })} tỷ`);
+const vanBanTaiChinh = (t: TaiChinhHoi) =>
+  [
+    `${t.ma} (${t.ten}), đơn vị tỷ đồng:`,
+    ...t.quy.map((k) => `${k.ky}: ${t.nhanDoanhThu.toLowerCase()} ${ty1(k.doanhThu)}${k.dtCungKy != null ? ` (${pt(k.dtCungKy)} so cùng kỳ)` : ""}, lợi nhuận sau thuế công ty mẹ ${ty1(k.loiNhuan)}${k.lnCungKy != null ? ` (${pt(k.lnCungKy)} so cùng kỳ)` : ""}`),
+    `Chỉ số: ${t.chiSo.map((c) => `${c.ten} ${c.giaTri}`).join(", ")}.`,
+  ].join("\n");
+const vanBanGiaiThich = (g: GiaiThichDiem) =>
+  [
+    `${g.ma}: Fin Rating ${so(g.diemCu)} -> ${so(g.diemMoi)}, hạng ${g.hangCu} -> ${g.hangMoi} trên toàn thị trường.`,
+    `Trục (trọng số): ${g.truc.map((t) => `${t.ten} (${t.trongSo}%) ${so(t.cu)} -> ${so(t.moi)}`).join("; ")}.`,
+    `Chỉ tiêu đổi thứ hạng nhiều nhất (thứ hạng 0-100): ${g.chiTieuDoi.map((c) => `${c.ten} [${c.truc}] ${c.cu} -> ${c.moi}, hạng ${c.diemCu} -> ${c.diemMoi}`).join("; ") || "không có"}.`,
+    `Điểm mạnh hiện tại: ${g.manh.map((c) => `${c.ten} ${c.giaTri}`).join(", ")}. Điểm yếu: ${g.yeu.map((c) => `${c.ten} ${c.giaTri}`).join(", ")}.`,
+  ].join("\n");
+
 const chuaHieu = (kq: KetQuaHoi) => kq.traLoi[0]?.loai === "chu" && kq.traLoi[0].noiDung.startsWith("Mình chưa hiểu");
 
 export async function hoiFinlo(cauHoi: string): Promise<KetQuaHoi> {
   const cau = cauHoi.trim().slice(0, 200);
   const kq0 = await hoiQuyTac(cau);
-  // Câu bộ quy tắc đã hiểu thì giữ nguyên cách trả lời cũ, không gọi AI. AI chỉ dành cho câu nằm ngoài các mẫu.
-  if (!coGemini() || !cau || !chuaHieu(kq0)) return kq0;
+  if (!coGemini() || !cau) return kq0;
+  // Câu bộ quy tắc đã hiểu thì giữ nguyên cách trả lời cũ; chỉ các câu trả lời chuyên sâu (giải thích điểm, kết quả kinh doanh,
+  // thị trường) được thêm một đoạn AI ở đầu. AI hiểu câu hỏi chỉ dành cho câu nằm ngoài các mẫu.
+  if (!chuaHieu(kq0)) return themAIChuyenSau(cau, kq0);
   let kq = kq0;
   {
     const y = await hieuCauHoi(cau.toLowerCase().replace(/\s+/g, " "));
@@ -421,11 +491,22 @@ export async function hoiFinlo(cauHoi: string): Promise<KetQuaHoi> {
       return kq;
     }
     const lenh =
-      y.loai === "ma" ? y.ma.slice(0, 1).join(" ") : y.loai === "so-sanh" ? `so sánh ${y.ma.slice(0, 3).join(" ")}` : `${CUM_TIEU_CHI[y.tieuChi] ?? "top"} ${y.nganh}`.trim();
+      y.loai === "ma"
+        ? y.ma.slice(0, 1).join(" ")
+        : y.loai === "so-sanh"
+          ? `so sánh ${y.ma.slice(0, 3).join(" ")}`
+          : y.loai === "tai-chinh"
+            ? y.ma.length ? `${y.ma[0]} kết quả kinh doanh` : ""
+            : y.loai === "giai-thich-diem"
+              ? y.ma.length ? `vì sao ${y.ma[0]} đổi điểm` : ""
+              : y.loai === "thi-truong"
+                ? "thị trường"
+                : `${CUM_TIEU_CHI[y.tieuChi] ?? "top"} ${y.nganh}`.trim();
     if (!lenh) return kq;
     const moi = await hoiQuyTac(lenh);
     if (chuaHieu(moi)) return kq;
     kq = moi;
+    if (kq.traLoi.some((x) => x.loai === "giai-thich-diem" || x.loai === "tai-chinh") || y.loai === "thi-truong") return themAIChuyenSau(cau, kq);
   }
 
   // Câu tự do dẫn tới thẻ mã: thêm vài câu tóm tắt trả lời đúng câu người dùng hỏi, dựa trên số liệu vừa tra
@@ -436,6 +517,27 @@ export async function hoiFinlo(cauHoi: string): Promise<KetQuaHoi> {
   }
   return kq;
 }
+
+// Thêm đoạn AI cho các câu trả lời chuyên sâu; câu trả lời khác giữ nguyên
+async function themAIChuyenSau(cau: string, kq: KetQuaHoi): Promise<KetQuaHoi> {
+  const g = kq.traLoi.find((x) => x.loai === "giai-thich-diem");
+  const tc = kq.traLoi.find((x) => x.loai === "tai-chinh");
+  const thiTruong = kq.traLoi[0]?.loai === "chu" && kq.traLoi[0].link?.href === "/thi-truong";
+  let ai: string | null = null;
+  let link: { nhan: string; href: string } | undefined;
+  if (g?.loai === "giai-thich-diem") ai = await tomTatAI(`${cau}. Hãy giải thích vì sao Fin Rating thay đổi: trục và chỉ tiêu nào kéo điểm lên hay xuống.`, vanBanGiaiThich(g.g));
+  else if (tc?.loai === "tai-chinh") ai = await tomTatAI(`${cau}. Hãy nhận xét kết quả kinh doanh quý gần nhất so với cùng kỳ và xu hướng các quý.`, vanBanTaiChinh(tc.t));
+  else if (thiTruong) {
+    const b = banTinMoiNhat();
+    if (b) {
+      ai = await tomTatBanTin(b.ngay);
+      link = { nhan: "Bản tin cuối phiên", href: "/ban-tin" };
+    }
+  }
+  return ai ? { ...kq, traLoi: [{ loai: "ai", noiDung: ai, ...(link ? { link } : {}) }, ...kq.traLoi] } : kq;
+}
+
+const dong1 = dong; // tên "dong" bị trùng biến bên trong chamDanhMuc
 
 // ---------------- Chấm danh mục cá nhân ----------------
 // Trình duyệt gửi mã, khối lượng, giá vốn khi người dùng hỏi "Danh mục của tôi"; máy chủ chỉ tính rồi trả lại, không lưu.
@@ -517,6 +619,26 @@ export async function chamDanhMuc(dsGui: MucDanhMucGui[], cauHoi = "Danh mục c
   if (khongGia.length) trung.push({ muc: "trung", cau: `Không tra được giá ${khongGia.join(", ")}, nên chưa tính vào danh mục.` });
   const luuY = [...xau, ...trung, ...tot].slice(0, 12);
 
+  // Danh mục dồn vào một ngành: gợi ý mã Tích sản ở các ngành đang chiếm ít, mỗi ngành một mã (để tham khảo, không phải lệnh mua)
+  let canBang: { lyDo: string; ds: DongDanhSach[] } | undefined;
+  const nganhDau = nganh[0];
+  if (nganhDau && nganhDau.tyTrong > 50) {
+    const nganhNang = new Set(nganh.filter((n) => n.tyTrong >= 15).map((n) => n.ten));
+    const daCo = new Set(dong.map((x) => x.ma));
+    const daChon = new Set<string>();
+    const ds: DongDanhSach[] = [];
+    for (const d of [...th.ds].filter((d) => d.hangTichSan && d.tenNganh && !nganhNang.has(d.tenNganh) && !daCo.has(d.ma)).sort((a, b) => a.hangTichSan! - b.hangTichSan!)) {
+      if (daChon.has(d.tenNganh!) || ds.length >= 5) continue;
+      daChon.add(d.tenNganh!);
+      ds.push({ ...dong1(d, so(d.diemTichSan)), ten: `${d.tenNganh} · Tích sản hạng ${d.hangTichSan}` });
+    }
+    if (ds.length)
+      canBang = {
+        lyDo: `Danh mục đang dồn ${ptGon(nganhDau.tyTrong)} vào ngành ${nganhDau.ten.toLowerCase()}. Nếu muốn phân tán rủi ro, đây là mã Tích sản tốt nhất ở vài ngành khác để bạn tham khảo, không phải khuyến nghị mua.`,
+        ds,
+      };
+  }
+
   const ket: KetQuaHoi = {
     traLoi: [
       {
@@ -525,6 +647,7 @@ export async function chamDanhMuc(dsGui: MucDanhMucGui[], cauHoi = "Danh mục c
         dong,
         nganh,
         luuY,
+        ...(canBang ? { canBang } : {}),
       },
     ],
     goiY: [...dong.slice(0, 2).map((x) => x.ma), "Fin Rating tăng hạng", "Mã tích sản"],
@@ -540,6 +663,7 @@ export async function chamDanhMuc(dsGui: MucDanhMucGui[], cauHoi = "Danh mục c
         return `${x.ma} (${t?.tenNganh ?? "chưa phân ngành"}): tỷ trọng ${ptGon(x.tyTrong)}, lãi/lỗ ${x.laiLo != null ? pt(x.laiLo) : "?"}, Fin Rating ${x.finRating != null ? so(x.finRating) : "chưa chấm"}${x.chenhTuan ? ` (tuần này ${dauSo(x.chenhTuan)})` : ""}, ${x.tot} nguồn ủng hộ, ${x.xau} nguồn cảnh báo${x.dinhGia != null ? `, giá trị ước tính so giá ${pt(x.dinhGia)}` : ""}${x.hangTichSan ? ", trong danh sách tích sản" : x.hangDauCo ? ", trong danh sách đầu cơ" : ""}.`;
       }),
       `Lưu ý Finlo đã nêu: ${luuY.map((l) => l.cau).join(" ")}`,
+      canBang ? `Finlo gợi ý tham khảo để phân tán: ${canBang.ds.map((d) => `${d.ma} (${d.ten})`).join(", ")}.` : "",
     ].join("\n");
     const tt = await tomTatAI(`${cauHoi}. Hãy nhận xét tổng thể danh mục: điểm mạnh, điểm cần cảnh giác, mức tập trung.`, duLieu);
     if (tt) ket.traLoi.unshift({ loai: "ai", noiDung: tt });

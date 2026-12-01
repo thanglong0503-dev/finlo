@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { DongDanhSach, KetQuaHoi, TheMaHoi, TraLoi } from "@/lib/hoi-finlo-kieu";
+import type { DongDanhSach, GiaiThichDiem, KetQuaHoi, TaiChinhHoi, TheMaHoi, TraLoi } from "@/lib/hoi-finlo-kieu";
 import { useDanhMuc } from "@/lib/danh-muc";
 import { mauTangGiam, phanTram } from "@/lib/dinh-dang";
 
@@ -307,6 +307,8 @@ function TraLoiHien({ x }: { x: TraLoi }) {
     );
   if (x.loai === "the") return <TheHoi m={x.the} />;
   if (x.loai === "danh-muc") return <DanhMucHoi x={x} />;
+  if (x.loai === "giai-thich-diem") return <GiaiThichDiemHoi g={x.g} />;
+  if (x.loai === "tai-chinh") return <TaiChinhHoiHien t={x.t} />;
   if (x.loai === "so-sanh") return <SoSanhHoi ds={x.the} />;
   if (x.loai === "gia")
     return (
@@ -601,9 +603,137 @@ function DanhMucHoi({ x }: { x: Extract<TraLoi, { loai: "danh-muc" }> }) {
           ))}
         </ul>
       )}
+      {x.canBang && (
+        <div className="mt-3 rounded-xl bg-nen-phu p-3">
+          <p className="text-[12.5px]">{x.canBang.lyDo}</p>
+          <ul className="mt-2 divide-y divide-vien">
+            {x.canBang.ds.map((d) => (
+              <li key={d.ma}>
+                <Link href={`/co-phieu/${d.ma}`} prefetch={false} className="flex items-center gap-2.5 py-1.5 hover:text-nhan">
+                  <span className="w-10 shrink-0 text-[13px] font-bold">{d.ma}</span>
+                  <span className="min-w-0 flex-1 truncate text-[11px] text-chu-phu">{d.ten}</span>
+                  <span className="shrink-0 text-[12px] tabular-nums">FR {so(d.finRating)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <p className="mt-3 text-[11px] text-chu-phu">Tỷ trọng theo giá hiện tại. TS: trong danh sách Tích sản, ĐC: Đầu cơ. Danh mục chỉ gửi lên lúc hỏi để chấm, Finlo không lưu.</p>
       <Link href="/danh-muc" prefetch={false} className="mt-2 inline-block text-[12px] font-semibold text-nhan">
         Mở Danh mục →
+      </Link>
+    </div>
+  );
+}
+
+const mauDoi = (a: number, b: number) => (b > a ? "text-tang" : b < a ? "text-giam" : "text-chu-phu");
+
+function GiaiThichDiemHoi({ g }: { g: GiaiThichDiem }) {
+  const doi = g.diemMoi - g.diemCu;
+  return (
+    <div className="rounded-2xl border border-vien p-4">
+      <p className="font-bold">Vì sao Fin Rating của {g.ma} đổi</p>
+      <p className="mt-0.5 text-[12px] text-chu-phu">So hai lần chấm gần nhất. Thứ hạng chỉ tiêu tính từ 0 đến 100 so với các mã cùng nhóm.</p>
+      <div className="mt-3 grid grid-cols-2 gap-1.5 text-center">
+        <div className="rounded-xl bg-nen-phu px-1 py-1.5">
+          <p className="text-[10px] text-chu-phu">Fin Rating</p>
+          <p className="text-[13px] font-bold tabular-nums">
+            {so(g.diemCu)} → {so(g.diemMoi)} <span className={mauDoi(g.diemCu, g.diemMoi)}>({doi >= 0 ? "+" : "−"}{so(Math.abs(doi))})</span>
+          </p>
+        </div>
+        <div className="rounded-xl bg-nen-phu px-1 py-1.5">
+          <p className="text-[10px] text-chu-phu">Hạng toàn thị trường</p>
+          <p className={`text-[13px] font-bold tabular-nums ${mauDoi(g.hangMoi, g.hangCu)}`}>
+            {g.hangCu} → {g.hangMoi}
+          </p>
+        </div>
+      </div>
+      <table className="mt-3 w-full text-[12.5px]">
+        <tbody>
+          {g.truc.map((t) => (
+            <tr key={t.ten} className="border-t border-vien">
+              <td className="py-1.5 text-chu-phu">
+                {t.ten} <span className="text-[10px]">· {t.trongSo}%</span>
+              </td>
+              <td className={`py-1.5 text-right tabular-nums ${mauDoi(t.cu, t.moi)}`}>
+                {so(t.cu)} → {so(t.moi)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {g.chiTieuDoi.length > 0 && (
+        <>
+          <p className="mt-3 text-[12px] font-semibold">Chỉ tiêu đổi nhiều nhất</p>
+          <ul className="mt-1.5 space-y-1.5">
+            {g.chiTieuDoi.map((c) => (
+              <li key={c.ten} className="flex gap-2 text-[12.5px] leading-snug">
+                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${c.diemMoi > c.diemCu ? "bg-tang" : "bg-giam"}`} />
+                <span>
+                  <span className="font-semibold">{c.ten}</span>
+                  <span className="text-chu-phu">
+                    : {c.cu} → {c.moi}, thứ hạng {c.diemCu} → {c.diemMoi}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p className="mt-3 text-[12px] text-chu-phu">
+        <span className="font-semibold text-tang">Mạnh nhất:</span> {g.manh.map((c) => `${c.ten} (${c.giaTri})`).join(", ")}.{" "}
+        <span className="font-semibold text-giam">Yếu nhất:</span> {g.yeu.map((c) => `${c.ten} (${c.giaTri})`).join(", ")}.
+      </p>
+      <Link href={`/co-phieu/${g.ma}/fin-rating`} prefetch={false} className="mt-2 inline-block text-[12px] font-semibold text-nhan">
+        Chi tiết Fin Rating {g.ma} →
+      </Link>
+    </div>
+  );
+}
+
+const tyHien = (x: number | null) => (x == null ? "–" : x.toLocaleString("vi-VN", { maximumFractionDigits: x >= 100 || x <= -100 ? 0 : 1 }));
+
+function TaiChinhHoiHien({ t }: { t: TaiChinhHoi }) {
+  return (
+    <div className="rounded-2xl border border-vien p-4">
+      <p className="font-bold">Kết quả kinh doanh {t.ma}</p>
+      <p className="mt-0.5 text-[12px] text-chu-phu">Đơn vị tỷ đồng; % so với cùng kỳ năm trước. Lợi nhuận sau thuế của công ty mẹ.</p>
+      <table className="mt-3 w-full text-[12.5px]">
+        <thead>
+          <tr className="text-[11px] text-chu-phu">
+            <th className="pb-1 text-left font-normal">Quý</th>
+            <th className="pb-1 text-right font-normal">{t.nhanDoanhThu}</th>
+            <th className="pb-1 text-right font-normal">Lợi nhuận</th>
+          </tr>
+        </thead>
+        <tbody>
+          {t.quy.map((k) => (
+            <tr key={k.ky} className="border-t border-vien">
+              <td className="py-1.5">{k.ky}</td>
+              <td className="py-1.5 text-right tabular-nums">
+                {tyHien(k.doanhThu)}
+                {k.dtCungKy != null && <span className={`block text-[10px] ${mauTangGiam(k.dtCungKy)}`}>{phanTram(k.dtCungKy)}</span>}
+              </td>
+              <td className="py-1.5 text-right tabular-nums">
+                {tyHien(k.loiNhuan)}
+                {k.lnCungKy != null && <span className={`block text-[10px] ${mauTangGiam(k.lnCungKy)}`}>{phanTram(k.lnCungKy)}</span>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {t.chiSo.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {t.chiSo.map((c) => (
+            <span key={c.ten} className="rounded-full bg-nen-phu px-2.5 py-1 text-[11px]">
+              {c.ten} <span className="font-semibold tabular-nums">{c.giaTri}</span>
+            </span>
+          ))}
+        </div>
+      )}
+      <Link href={`/co-phieu/${t.ma}/tai-chinh`} prefetch={false} className="mt-3 inline-block text-[12px] font-semibold text-nhan">
+        Báo cáo tài chính đầy đủ →
       </Link>
     </div>
   );

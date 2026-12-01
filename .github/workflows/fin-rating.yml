@@ -35,5 +35,5 @@ jobs:
         run: |
           git config user.name "finlo-bot"
           git config user.email "finlo-bot@users.noreply.github.com"
-          git add src/data/fin-rating.json src/data/fin-rating-chi-tiet.json src/data/fin-rating-tuan-truoc.json
+          git add src/data/fin-rating.json src/data/fin-rating-chi-tiet.json src/data/fin-rating-tuan-truoc.json src/data/fin-rating-chi-tiet-tuan-truoc.json
           git diff --cached --quiet || (git commit -m "Cập nhật Fin Rating mỗi tuần" && git pull --rebase && git push)

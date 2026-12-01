@@ -30,7 +30,30 @@ export type TraLoi =
   // Đoạn do Gemini viết từ số liệu Finlo (chỉ có khi máy chủ đặt GEMINI_API_KEY)
   | { loai: "ai"; noiDung: string; link?: { nhan: string; href: string } }
   // Chấm danh mục cá nhân (danh mục chỉ gửi lên khi người dùng hỏi, máy chủ không lưu)
-  | { loai: "danh-muc"; tong: TongDanhMuc; dong: DongDanhMucHoi[]; nganh: { ten: string; tyTrong: number }[]; luuY: LuuYDanhMuc[] };
+  | { loai: "danh-muc"; tong: TongDanhMuc; dong: DongDanhMucHoi[]; nganh: { ten: string; tyTrong: number }[]; luuY: LuuYDanhMuc[]; canBang?: { lyDo: string; ds: DongDanhSach[] } }
+  | { loai: "giai-thich-diem"; g: GiaiThichDiem }
+  | { loai: "tai-chinh"; t: TaiChinhHoi };
+
+export type GiaiThichDiem = {
+  ma: string;
+  diemCu: number;
+  diemMoi: number;
+  hangCu: number;
+  hangMoi: number;
+  truc: { ten: string; trongSo: number; cu: number; moi: number }[];
+  chiTieuDoi: { ten: string; truc: string; cu: string; moi: string; diemCu: number; diemMoi: number }[];
+  manh: { ten: string; giaTri: string; diem: number }[];
+  yeu: { ten: string; giaTri: string; diem: number }[];
+};
+
+// Kết quả kinh doanh các quý gần nhất (tỷ đồng) và vài chỉ số 4 quý
+export type TaiChinhHoi = {
+  ma: string;
+  ten: string;
+  quy: { ky: string; doanhThu: number | null; loiNhuan: number | null; dtCungKy: number | null; lnCungKy: number | null }[];
+  chiSo: { ten: string; giaTri: string }[];
+  nhanDoanhThu: string; // ngân hàng: "Tổng thu nhập hoạt động"
+};
 
 export type DongDanhMucHoi = {
   ma: string;
