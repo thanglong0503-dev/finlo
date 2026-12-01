@@ -299,7 +299,7 @@ const LUOC_DO_Y_DINH = {
   properties: {
     loai: { type: "STRING", enum: ["ma", "so-sanh", "danh-sach", "kien-thuc", "ngoai-pham-vi"] },
     ma: { type: "ARRAY", items: { type: "STRING" } },
-    tieuChi: { type: "STRING", enum: ["tich-san", "dau-co", "re", "co-tuc", "khoi-ngoai-mua", "khoi-ngoai-ban", "xu-huong", "fin-rating", ""] },
+    tieuChi: { type: "STRING", enum: ["tich-san", "dau-co", "re", "co-tuc", "khoi-ngoai-mua", "khoi-ngoai-ban", "xu-huong", "fin-rating", "khong"] },
     nganh: { type: "STRING" },
     giaiThich: { type: "STRING" },
   },
@@ -328,7 +328,7 @@ async function hieuCauHoiLuu(cau: string): Promise<YDinh> {
 - loai "danh-sach": muốn danh sách/gợi ý cổ phiếu theo tiêu chí. tieuChi: tich-san (dài hạn, an toàn, nắm giữ), dau-co (lướt sóng, ngắn hạn), re (định giá thấp, dưới giá trị), co-tuc, khoi-ngoai-mua, khoi-ngoai-ban, xu-huong (đang tăng mạnh), fin-rating (tốt nhất, chất lượng). nganh: tên ngành tiếng Việt nếu có (một trong: ${Object.values(TEN_NGANH).join(", ")}), không có thì "".
 - loai "kien-thuc": hỏi khái niệm đầu tư/tài chính (P/E là gì, cổ tức là gì...). giaiThich: giải thích tiếng Việt dễ hiểu, tối đa 70 từ, không khuyên mua bán mã nào.
 - loai "ngoai-pham-vi": không liên quan chứng khoán hoặc hỏi dự đoán giá tương lai, xin tín hiệu chắc chắn. giaiThich: một câu từ chối lịch sự.
-Các trường không dùng để "" hoặc [].`,
+Các trường không dùng để "" hoặc [] (riêng tieuChi để "khong").`,
     cauHoi: cau,
     json: LUOC_DO_Y_DINH,
     nhietDo: 0,
