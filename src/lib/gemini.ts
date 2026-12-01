@@ -1,19 +1,35 @@
 // Gọi Google Gemini cho khung Hỏi Finlo. Khoá đọc từ biến môi trường GEMINI_API_KEY (đặt trên máy chủ, không bao giờ để trong mã
 // hay gửi xuống trình duyệt). Không có khoá, lỗi hoặc quá giới hạn thì trả null để Hỏi Finlo dùng cách trả lời theo quy tắc.
 
-const MO_HINH = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-const TOI_DA_MOI_PHUT = Number(process.env.GEMINI_TOI_DA_MOI_PHUT || 30);
+// Gemini 3.5 Flash-Lite: gói miễn phí cho 15 lượt/phút, 500 lượt/ngày (đủ rộng cho Hỏi Finlo)
+const MO_HINH = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const TOI_DA_MOI_PHUT = Number(process.env.GEMINI_TOI_DA_MOI_PHUT || 15);
+const TOI_DA_MOI_NGAY = Number(process.env.GEMINI_TOI_DA_MOI_NGAY || 500);
+// Dòng 2.x cần tắt suy luận bằng thinkingBudget; dòng 3.x mặc định suy luận tối thiểu và bỏ qua temperature
+const DONG_CU = /^gemini-2/.test(MO_HINH);
 
-// Giới hạn số lần gọi mỗi phút trên một máy chủ, tránh vượt hạn mức miễn phí của Google khi bị gọi dồn dập
+// Đếm lượt trên máy chủ để dừng trước khi Google từ chối. Hạn mức ngày của Google tính lại lúc 0 giờ giờ Thái Bình Dương.
+const NGAY_GOOGLE = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" });
 let phut = 0;
-let dem = 0;
+let demPhut = 0;
+let ngay = "";
+let demNgay = 0;
 function conLuot() {
-  const p = Math.floor(Date.now() / 60000);
+  const bayGio = Date.now();
+  const p = Math.floor(bayGio / 60000);
   if (p !== phut) {
     phut = p;
-    dem = 0;
+    demPhut = 0;
   }
-  return ++dem <= TOI_DA_MOI_PHUT;
+  const n = NGAY_GOOGLE.format(bayGio);
+  if (n !== ngay) {
+    ngay = n;
+    demNgay = 0;
+  }
+  if (demPhut >= TOI_DA_MOI_PHUT || demNgay >= TOI_DA_MOI_NGAY) return false;
+  demPhut++;
+  demNgay++;
+  return true;
 }
 
 export const coGemini = () => Boolean(process.env.GEMINI_API_KEY);
@@ -35,10 +51,9 @@ export async function goiGemini<T = string>(opt: {
         systemInstruction: { parts: [{ text: opt.heThong }] },
         contents: [{ role: "user", parts: [{ text: opt.cauHoi }] }],
         generationConfig: {
-          temperature: opt.nhietDo ?? 0.2,
           maxOutputTokens: opt.toiDaChu ?? 600,
           // Không cần suy luận dài cho việc phân loại câu hỏi và tóm tắt ngắn: nhanh và rẻ hơn
-          thinkingConfig: { thinkingBudget: 0 },
+          ...(DONG_CU ? { temperature: opt.nhietDo ?? 0.2, thinkingConfig: { thinkingBudget: 0 } } : {}),
           ...(opt.json ? { responseMimeType: "application/json", responseSchema: opt.json } : {}),
         },
       }),
