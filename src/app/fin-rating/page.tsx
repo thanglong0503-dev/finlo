@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BangXepHang, type CotXH, type DongXH } from "@/components/fin-rating/BangXepHang";
 import { TraMaRating } from "@/components/fin-rating/TraMaRating";
+import { BienDongTuan } from "@/components/fin-rating/BienDongTuan";
+import { bienDongFinRating } from "@/lib/bien-dong-fin-rating";
 import duLieu from "@/data/fin-rating.json";
 import { CHI_TIEU, TEN_LOAI, TRUC, type KetQuaFinRating } from "@/lib/fin-rating";
 
@@ -58,6 +60,8 @@ export default function TrangFinRating() {
           </div>
         ))}
       </div>
+
+      <BienDongTuan kq={bienDongFinRating()} />
 
       <section>
         <h2 className="text-xl font-bold tracking-[-0.03em]">Bảng xếp hạng</h2>

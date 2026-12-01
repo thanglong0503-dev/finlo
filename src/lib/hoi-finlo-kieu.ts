@@ -28,6 +28,27 @@ export type TraLoi =
   | { loai: "gia"; ma: string; ten: string; san: string; gia: number; phanTram: number | null; loiDan: string }
   | { loai: "chu"; noiDung: string; link?: { nhan: string; href: string } }
   // Đoạn do Gemini viết từ số liệu Finlo (chỉ có khi máy chủ đặt GEMINI_API_KEY)
-  | { loai: "ai"; noiDung: string; link?: { nhan: string; href: string } };
+  | { loai: "ai"; noiDung: string; link?: { nhan: string; href: string } }
+  // Chấm danh mục cá nhân (danh mục chỉ gửi lên khi người dùng hỏi, máy chủ không lưu)
+  | { loai: "danh-muc"; tong: TongDanhMuc; dong: DongDanhMucHoi[]; nganh: { ten: string; tyTrong: number }[]; luuY: LuuYDanhMuc[] };
+
+export type DongDanhMucHoi = {
+  ma: string;
+  ten: string;
+  tyTrong: number; // % giá trị danh mục theo giá hiện tại
+  laiLo: number | null; // % so với giá vốn
+  gia: number;
+  phanTram: number | null;
+  finRating: number | null; // null: mã chưa được chấm
+  chenhTuan: number | null; // Fin Rating đổi so với lần chấm trước
+  hangTichSan: number | null;
+  hangDauCo: number | null;
+  tot: number;
+  xau: number;
+  dinhGia: number | null; // % giá trị ước tính cao hơn giá (âm: giá đang cao hơn)
+};
+
+export type TongDanhMuc = { soMa: number; laiLo: number | null; finRatingTb: number | null; soTot: number; soCanhBao: number };
+export type LuuYDanhMuc = { muc: "tot" | "xau" | "trung"; cau: string };
 
 export type KetQuaHoi = { traLoi: TraLoi[]; goiY: string[]; capNhat: string };

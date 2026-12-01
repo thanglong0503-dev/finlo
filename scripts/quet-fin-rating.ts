@@ -2,10 +2,11 @@
 //
 //   npx tsx --tsconfig scripts/tsconfig.quet.json scripts/quet-fin-rating.ts [MÃ1 MÃ2 …]
 //
-// Ghi src/data/fin-rating.json (tóm tắt, dùng cho bảng xếp hạng) và src/data/fin-rating-chi-tiet.json (từng chỉ tiêu).
+// Ghi src/data/fin-rating.json (tóm tắt, dùng cho bảng xếp hạng), src/data/fin-rating-chi-tiet.json (từng chỉ tiêu)
+// và src/data/fin-rating-tuan-truoc.json (điểm lần chấm trước, để so biến động).
 // Truyền danh sách mã để chạy thử: in kết quả, không ghi file. Kết quả bất thường thì giữ file cũ.
 
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CHI_TIEU, TRUC, chamDiem, xuHuongGia, type ChiTietFinRating, type DongRating, type DongTho, type KetQuaFinRating } from "@/lib/fin-rating";
 import { cacPhuongPhap, tongHop } from "@/lib/mo-hinh-dinh-gia";
@@ -150,6 +151,13 @@ async function chinh() {
     writeFileSync(join(process.cwd(), "src/data", ten), `${chuoi}\n`);
     console.log(`${ten}: ${chuoi.length} byte`);
   };
+  // Giữ điểm của lần chấm trước (gọn: mã -> [điểm, hạng, 7 trục]) để trang Fin Rating và Hỏi Finlo so biến động trong tuần
+  try {
+    const cu = JSON.parse(readFileSync(join(process.cwd(), "src/data/fin-rating.json"), "utf8")) as KetQuaFinRating;
+    if (cu.ngay !== kq.ngay) ghi("fin-rating-tuan-truoc.json", { ngay: cu.ngay, ds: Object.fromEntries(cu.ds.map((d) => [d.ma, [d.diem, d.hang, ...d.truc]])) });
+  } catch (e) {
+    console.error("Không đọc được Fin Rating cũ", e);
+  }
   ghi("fin-rating.json", kq);
   ghi("fin-rating-chi-tiet.json", chiTiet);
 }

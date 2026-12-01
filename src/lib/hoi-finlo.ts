@@ -3,7 +3,8 @@
 import { cacheLife } from "next/cache";
 import finRatingTho from "@/data/fin-rating.json";
 import { chamTatCa } from "@/lib/ket-luan";
-import type { DongDanhSach, KetQuaHoi, TheMaHoi, TraLoi } from "@/lib/hoi-finlo-kieu";
+import type { DongDanhMucHoi, DongDanhSach, KetQuaHoi, LuuYDanhMuc, TheMaHoi, TraLoi } from "@/lib/hoi-finlo-kieu";
+import { bienDongFinRating, bienDongMa, type DongBienDong } from "@/lib/bien-dong-fin-rating";
 import type { KetQuaFinRating } from "@/lib/fin-rating";
 import { layBangGia } from "@/lib/mofi";
 import { coGemini, goiGemini } from "@/lib/gemini";
@@ -116,7 +117,9 @@ const BIET_DANH_NGANH: [RegExp, string[]][] = [
   [/\btruyen thong\b|\bquang cao\b/, ["truyen-thong"]],
 ];
 
-const GOI_Y_MAC_DINH = ["FPT", "So sánh HPG HSG", "Mã tích sản", "Mã đầu cơ", "Ngân hàng rẻ", "Cổ tức cao", "Khối ngoại mua"];
+const GOI_Y_MAC_DINH = ["FPT", "Danh mục của tôi", "Mã tích sản", "Mã đầu cơ", "Ngân hàng rẻ", "Fin Rating tăng hạng", "Khối ngoại mua"];
+const ngayVN = (giay: number) => new Date(giay * 1000).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+const dauSo = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toLocaleString("vi-VN", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}`;
 const ty = (x: number) => `${x.toLocaleString("vi-VN", { maximumFractionDigits: 0 })} tỷ`;
 const pt = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;
 const so = (x: number) => x.toLocaleString("vi-VN", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
@@ -203,14 +206,25 @@ async function hoiQuyTac(cauHoi: string): Promise<KetQuaHoi> {
     return ket();
   }
 
+  // Danh mục chỉ nằm trong trình duyệt: khung Hỏi Finlo tự gửi kèm khi có; tới được đây nghĩa là danh mục đang trống
+  if (/\bdanh muc\b/.test(q)) {
+    traLoi.push({
+      loai: "chu",
+      noiDung: "Danh mục của bạn lưu ngay trong trình duyệt này và đang trống. Thêm mã, khối lượng và giá vốn ở trang Danh mục, rồi hỏi lại \"Danh mục của tôi\" để Finlo chấm từng mã.",
+      link: { nhan: "Mở Danh mục", href: "/danh-muc" },
+    });
+    return ket();
+  }
+
   let nganh: string[] = [];
   for (const [re, khoa] of BIET_DANH_NGANH) if (re.test(q)) nganh = [...nganh, ...khoa];
 
+  const bienDong = /\b(tang|len|giam|tut|xuong|ha) hang\b|\bbien dong (fin rating|diem|hang)\b|\b(fin rating|diem) (thay doi|bien dong|tang|giam)\b|\bcai thien\b|\bxau di\b/.test(q);
   let ma = timMa(cau, (m) => theoMa.has(m) || ngoaiMa.has(m));
   for (const [re, m] of THUONG_HIEU) if (re.test(q) && !ma.includes(m) && (theoMa.has(m) || ngoaiMa.has(m))) ma.push(m);
   // Gõ tên công ty: lấy mã khớp nhất (thanh khoản cao nhất), các mã cùng tên khác đưa vào gợi ý
   let cungTen: string[] = [];
-  if (ma.length === 0 && !nganh.length && !/\b(top|tich san|dau co|co tuc|khoi ngoai|nuoc ngoai|re|dinh gia|fin rating|diem cao|xu huong)\b/.test(q)) {
+  if (ma.length === 0 && !nganh.length && !bienDong && !/\b(top|tich san|dau co|co tuc|khoi ngoai|nuoc ngoai|re|dinh gia|fin rating|diem cao|xu huong)\b/.test(q)) {
     const tim = timTheoTen(cau, [...th.ds, ...th.ngoaiDs]);
     ma = tim.slice(0, 1);
     cungTen = tim.slice(1, 3);
@@ -235,6 +249,25 @@ async function hoiQuyTac(cauHoi: string): Promise<KetQuaHoi> {
     const cung = nganhMa ? th.ds.filter((d) => d.nganh === nganhMa && d.ma !== ma[0] && d.giaTri20 >= 3e9).sort((a, b) => b.finRating - a.finRating).slice(0, 2).map((d) => d.ma) : [];
     return ket([...cungTen, ...(cung.length ? [`So sánh ${ma[0]} ${cung.join(" ")}`] : []), ...(nganhMa ? [`Top ${TEN_NGANH[nganhMa]?.toLowerCase()}`] : []), "Mã tích sản", "Mã đầu cơ"]);
   }
+
+  // Biến động Fin Rating giữa hai lần chấm hằng tuần
+  if (bienDong) {
+    const giam = /\b(giam|tut|xuong|ha) hang\b|\bxau di\b|\b(fin rating|diem) giam\b/.test(q);
+    const tang = /\b(tang|len) hang\b|\bcai thien\b|\b(fin rating|diem) tang\b/.test(q);
+    const bd = bienDongFinRating({ nganh: nganh.length ? nganh : undefined });
+    const tenLocBD = nganh.length ? ` ngành ${[...new Set(nganh.map((k) => TEN_NGANH[k]))].join(", ").toLowerCase()}` : "";
+    const moTa = `So lần chấm ${ngayVN(bd.ngayMoi)} với ${ngayVN(bd.ngayCu)}, chỉ tính mã giao dịch từ 1 tỷ đồng/phiên.`;
+    const dongBD = (d: DongBienDong): DongDanhSach => {
+      const x = theoMa.get(d.ma);
+      return { ma: d.ma, ten: `${so(d.diemCu)} → ${so(d.diemMoi)}${d.truc ? ` · ${d.truc.ten.toLowerCase()} ${so(d.truc.cu)} → ${so(d.truc.moi)}` : ""}`, gia: x?.gia ?? d.gia, phanTram: x?.phanTram ?? null, chiSo: dauSo(d.chenh), finRating: d.diemMoi, tot: x?.dongThuan.tot ?? 0, xau: x?.dongThuan.xau ?? 0 };
+    };
+    const xem = { nhan: "Biến động Fin Rating", href: "/fin-rating#bien-dong" };
+    if ((tang || !giam) && bd.tang.length) traLoi.push({ loai: "danh-sach", tieuDe: `Fin Rating cải thiện mạnh nhất tuần${tenLocBD}`, moTa, tenChiSo: "Đổi điểm", ds: bd.tang.map(dongBD), xemThem: xem });
+    if ((giam || !tang) && bd.giam.length) traLoi.push({ loai: "danh-sach", tieuDe: `Fin Rating xấu đi nhiều nhất tuần${tenLocBD}`, moTa, tenChiSo: "Đổi điểm", ds: bd.giam.map(dongBD), xemThem: xem });
+    if (!traLoi.length) traLoi.push({ loai: "chu", noiDung: "Tuần này chưa có mã nào đổi điểm Fin Rating theo điều kiện này." });
+    return ket(["Fin Rating tăng hạng", "Fin Rating giảm hạng", "Danh mục của tôi", "Mã tích sản"]);
+  }
+
 
   // 2. Danh sách, lọc theo ngành nếu có nhắc tới
   const tenLoc = nganh.length ? ` ngành ${[...new Set(nganh.map((k) => TEN_NGANH[k]))].join(", ").toLowerCase()}` : "";
@@ -289,7 +322,7 @@ async function hoiQuyTac(cauHoi: string): Promise<KetQuaHoi> {
 type YDinh = {
   loai: "ma" | "so-sanh" | "danh-sach" | "kien-thuc" | "ngoai-pham-vi";
   ma: string[];
-  tieuChi: "tich-san" | "dau-co" | "re" | "co-tuc" | "khoi-ngoai-mua" | "khoi-ngoai-ban" | "xu-huong" | "fin-rating" | "";
+  tieuChi: "tich-san" | "dau-co" | "re" | "co-tuc" | "khoi-ngoai-mua" | "khoi-ngoai-ban" | "xu-huong" | "fin-rating" | "tang-hang" | "giam-hang" | "khong";
   nganh: string;
   giaiThich: string;
 };
@@ -299,7 +332,7 @@ const LUOC_DO_Y_DINH = {
   properties: {
     loai: { type: "STRING", enum: ["ma", "so-sanh", "danh-sach", "kien-thuc", "ngoai-pham-vi"] },
     ma: { type: "ARRAY", items: { type: "STRING" } },
-    tieuChi: { type: "STRING", enum: ["tich-san", "dau-co", "re", "co-tuc", "khoi-ngoai-mua", "khoi-ngoai-ban", "xu-huong", "fin-rating", "khong"] },
+    tieuChi: { type: "STRING", enum: ["tich-san", "dau-co", "re", "co-tuc", "khoi-ngoai-mua", "khoi-ngoai-ban", "xu-huong", "fin-rating", "tang-hang", "giam-hang", "khong"] },
     nganh: { type: "STRING" },
     giaiThich: { type: "STRING" },
   },
@@ -315,6 +348,8 @@ const CUM_TIEU_CHI: Record<string, string> = {
   "khoi-ngoai-ban": "khối ngoại bán",
   "xu-huong": "xu hướng mạnh",
   "fin-rating": "top",
+  "tang-hang": "tăng hạng",
+  "giam-hang": "giảm hạng",
 };
 
 // Chỉ lưu đệm câu trả lời thành công: lỗi hoặc quá hạn mức thì ném lỗi để lần sau hỏi lại
@@ -325,7 +360,7 @@ async function hieuCauHoiLuu(cau: string): Promise<YDinh> {
     heThong: `Bạn phân loại câu hỏi của nhà đầu tư chứng khoán Việt Nam cho công cụ Hỏi Finlo. Chỉ trả JSON đúng lược đồ.
 - loai "ma": hỏi về 1 cổ phiếu (kể cả "có nên mua X", "X thế nào", hỏi bằng tên công ty/thương hiệu). Điền mã 3 ký tự sàn HOSE/HNX/UPCoM vào ma.
 - loai "so-sanh": hỏi so sánh hoặc chọn giữa 2-3 cổ phiếu. Điền các mã.
-- loai "danh-sach": muốn danh sách/gợi ý cổ phiếu theo tiêu chí. tieuChi: tich-san (dài hạn, an toàn, nắm giữ), dau-co (lướt sóng, ngắn hạn), re (định giá thấp, dưới giá trị), co-tuc, khoi-ngoai-mua, khoi-ngoai-ban, xu-huong (đang tăng mạnh), fin-rating (tốt nhất, chất lượng). nganh: tên ngành tiếng Việt nếu có (một trong: ${Object.values(TEN_NGANH).join(", ")}), không có thì "".
+- loai "danh-sach": muốn danh sách/gợi ý cổ phiếu theo tiêu chí. tieuChi: tich-san (dài hạn, an toàn, nắm giữ), dau-co (lướt sóng, ngắn hạn), re (định giá thấp, dưới giá trị), co-tuc, khoi-ngoai-mua, khoi-ngoai-ban, xu-huong (đang tăng mạnh), fin-rating (tốt nhất, chất lượng), tang-hang (Fin Rating vừa cải thiện, được nâng điểm trong tuần), giam-hang (Fin Rating vừa xấu đi, bị hạ điểm). nganh: tên ngành tiếng Việt nếu có (một trong: ${Object.values(TEN_NGANH).join(", ")}), không có thì "".
 - loai "kien-thuc": hỏi khái niệm đầu tư/tài chính (P/E là gì, cổ tức là gì...). giaiThich: giải thích tiếng Việt dễ hiểu, tối đa 70 từ, không khuyên mua bán mã nào.
 - loai "ngoai-pham-vi": không liên quan chứng khoán hoặc hỏi dự đoán giá tương lai, xin tín hiệu chắc chắn. giaiThich: một câu từ chối lịch sự.
 Các trường không dùng để "" hoặc [] (riêng tieuChi để "khong").`,
@@ -400,4 +435,114 @@ export async function hoiFinlo(cauHoi: string): Promise<KetQuaHoi> {
     if (tt) kq = { ...kq, traLoi: [{ loai: "ai", noiDung: tt }, ...kq.traLoi] };
   }
   return kq;
+}
+
+// ---------------- Chấm danh mục cá nhân ----------------
+// Trình duyệt gửi mã, khối lượng, giá vốn khi người dùng hỏi "Danh mục của tôi"; máy chủ chỉ tính rồi trả lại, không lưu.
+// AI (nếu bật) chỉ nhận tỷ trọng và % lãi lỗ, không nhận số tiền.
+
+export type MucDanhMucGui = { ma: string; kl: number; giaVon: number };
+
+const ptGon = (x: number) => `${x.toLocaleString("vi-VN", { maximumFractionDigits: 0 })}%`;
+
+export async function chamDanhMuc(dsGui: MucDanhMucGui[], cauHoi = "Danh mục của tôi"): Promise<KetQuaHoi> {
+  const th = await layTongHop();
+  const theoMa = new Map(th.ds.map((d) => [d.ma, d]));
+  const ngoaiMa = new Map(th.ngoaiDs.map((d) => [d.ma, d]));
+
+  // Gộp mã trùng (mua nhiều lần): cộng khối lượng, giá vốn bình quân
+  const gop = new Map<string, MucDanhMucGui>();
+  for (const m of dsGui) {
+    const cu = gop.get(m.ma);
+    gop.set(m.ma, cu ? { ma: m.ma, kl: cu.kl + m.kl, giaVon: (cu.kl * cu.giaVon + m.kl * m.giaVon) / (cu.kl + m.kl) } : m);
+  }
+  const co = [...gop.values()].flatMap((m) => {
+    const d = theoMa.get(m.ma);
+    const n = ngoaiMa.get(m.ma);
+    const gia = d?.gia ?? n?.gia ?? 0;
+    return gia > 0 ? [{ m, d, ten: d?.ten ?? n!.ten, phanTram: d?.phanTram ?? n?.phanTram ?? null, gia }] : [];
+  });
+  const khongGia = [...gop.keys()].filter((ma) => !co.some((x) => x.m.ma === ma));
+  if (!co.length)
+    return { traLoi: [{ loai: "chu", noiDung: "Chưa tra được giá các mã trong danh mục của bạn. Kiểm tra lại mã ở trang Danh mục.", link: { nhan: "Mở Danh mục", href: "/danh-muc" } }], goiY: GOI_Y_MAC_DINH, capNhat: th.capNhat };
+
+  const tongGiaTri = co.reduce((s, x) => s + x.gia * x.m.kl, 0);
+  const tongVon = co.reduce((s, x) => s + x.m.giaVon * x.m.kl, 0);
+  const dong: DongDanhMucHoi[] = co
+    .map(({ m, d, ten, phanTram, gia }) => ({
+      ma: m.ma,
+      ten: tenGon(ten),
+      tyTrong: ((gia * m.kl) / tongGiaTri) * 100,
+      laiLo: m.giaVon > 0 ? (gia / m.giaVon - 1) * 100 : null,
+      gia,
+      phanTram,
+      finRating: d?.finRating ?? null,
+      chenhTuan: bienDongMa(m.ma)?.chenh ?? null,
+      hangTichSan: d?.hangTichSan ?? null,
+      hangDauCo: d?.hangDauCo ?? null,
+      tot: d?.dongThuan.tot ?? 0,
+      xau: d?.dongThuan.xau ?? 0,
+      dinhGia: d?.dinhGia ?? null,
+    }))
+    .sort((a, b) => b.tyTrong - a.tyTrong);
+
+  const theoNganh = new Map<string, number>();
+  for (const x of dong) {
+    const n = theoMa.get(x.ma)?.tenNganh ?? "Chưa phân ngành";
+    theoNganh.set(n, (theoNganh.get(n) ?? 0) + x.tyTrong);
+  }
+  const nganh = [...theoNganh].map(([ten, tyTrong]) => ({ ten, tyTrong })).sort((a, b) => b.tyTrong - a.tyTrong);
+
+  const coDiem = dong.filter((x) => x.finRating != null);
+  const tyTrongCoDiem = coDiem.reduce((s, x) => s + x.tyTrong, 0);
+  const finRatingTb = tyTrongCoDiem > 0 ? Math.round((coDiem.reduce((s, x) => s + x.finRating! * x.tyTrong, 0) / tyTrongCoDiem) * 100) / 100 : null;
+
+  // Lưu ý: điều cần cảnh giác trước, điểm tốt sau
+  const xau: LuuYDanhMuc[] = [];
+  const tot: LuuYDanhMuc[] = [];
+  const trung: LuuYDanhMuc[] = [];
+  if (dong.length >= 2 && dong[0].tyTrong > 35) xau.push({ muc: "xau", cau: `${dong[0].ma} chiếm ${ptGon(dong[0].tyTrong)} danh mục, rủi ro dồn vào một mã.` });
+  if (nganh.length && nganh[0].tyTrong > 50 && dong.length >= 2) xau.push({ muc: "xau", cau: `Ngành ${nganh[0].ten.toLowerCase()} chiếm ${ptGon(nganh[0].tyTrong)} danh mục, rủi ro dồn vào một ngành.` });
+  for (const x of dong) {
+    if (x.finRating != null && x.finRating < 5) xau.push({ muc: "xau", cau: `${x.ma} có Fin Rating ${so(x.finRating)}/10, thuộc nhóm điểm thấp.` });
+    if (x.xau > x.tot) xau.push({ muc: "xau", cau: `${x.ma} có ${x.xau} nguồn cảnh báo, nhiều hơn ${x.tot} nguồn ủng hộ.` });
+    if (x.dinhGia != null && x.dinhGia <= -20) xau.push({ muc: "xau", cau: `${x.ma} đang cao hơn giá trị ước tính của Finlo khoảng ${ptGon(-x.dinhGia)}.` });
+    if (x.chenhTuan != null && x.chenhTuan <= -0.2) xau.push({ muc: "xau", cau: `Fin Rating của ${x.ma} giảm ${so(-x.chenhTuan)} điểm so với tuần trước.` });
+    if (x.hangTichSan) tot.push({ muc: "tot", cau: `${x.ma} đang trong danh sách Tích sản dài hạn, hạng ${x.hangTichSan}.` });
+    else if (x.finRating != null && x.finRating >= 7) tot.push({ muc: "tot", cau: `${x.ma} có Fin Rating ${so(x.finRating)}/10, thuộc nhóm điểm cao.` });
+    if (x.chenhTuan != null && x.chenhTuan >= 0.2) tot.push({ muc: "tot", cau: `Fin Rating của ${x.ma} tăng ${so(x.chenhTuan)} điểm so với tuần trước.` });
+    if (x.hangDauCo) trung.push({ muc: "trung", cau: `${x.ma} đang trong danh sách Đầu cơ ngắn hạn (hạng ${x.hangDauCo}), hợp lướt sóng hơn là giữ lâu.` });
+    if (x.finRating == null) trung.push({ muc: "trung", cau: `${x.ma} chưa được Fin Rating chấm (thanh khoản thấp hoặc thiếu báo cáo tài chính).` });
+  }
+  if (khongGia.length) trung.push({ muc: "trung", cau: `Không tra được giá ${khongGia.join(", ")}, nên chưa tính vào danh mục.` });
+  const luuY = [...xau, ...trung, ...tot].slice(0, 12);
+
+  const ket: KetQuaHoi = {
+    traLoi: [
+      {
+        loai: "danh-muc",
+        tong: { soMa: dong.length, laiLo: tongVon > 0 ? (tongGiaTri / tongVon - 1) * 100 : null, finRatingTb, soTot: tot.length, soCanhBao: xau.length },
+        dong,
+        nganh,
+        luuY,
+      },
+    ],
+    goiY: [...dong.slice(0, 2).map((x) => x.ma), "Fin Rating tăng hạng", "Mã tích sản"],
+    capNhat: th.capNhat,
+  };
+
+  if (coGemini()) {
+    const duLieu = [
+      `Danh mục ${dong.length} mã, lãi/lỗ chung ${ket.traLoi[0].loai === "danh-muc" && ket.traLoi[0].tong.laiLo != null ? pt(ket.traLoi[0].tong.laiLo) : "chưa rõ"}, Fin Rating bình quân theo tỷ trọng ${finRatingTb != null ? so(finRatingTb) : "chưa rõ"}/10.`,
+      `Tỷ trọng theo ngành: ${nganh.map((n) => `${n.ten} ${ptGon(n.tyTrong)}`).join(", ")}.`,
+      ...dong.map((x) => {
+        const t = theoMa.get(x.ma);
+        return `${x.ma} (${t?.tenNganh ?? "chưa phân ngành"}): tỷ trọng ${ptGon(x.tyTrong)}, lãi/lỗ ${x.laiLo != null ? pt(x.laiLo) : "?"}, Fin Rating ${x.finRating != null ? so(x.finRating) : "chưa chấm"}${x.chenhTuan ? ` (tuần này ${dauSo(x.chenhTuan)})` : ""}, ${x.tot} nguồn ủng hộ, ${x.xau} nguồn cảnh báo${x.dinhGia != null ? `, giá trị ước tính so giá ${pt(x.dinhGia)}` : ""}${x.hangTichSan ? ", trong danh sách tích sản" : x.hangDauCo ? ", trong danh sách đầu cơ" : ""}.`;
+      }),
+      `Lưu ý Finlo đã nêu: ${luuY.map((l) => l.cau).join(" ")}`,
+    ].join("\n");
+    const tt = await tomTatAI(`${cauHoi}. Hãy nhận xét tổng thể danh mục: điểm mạnh, điểm cần cảnh giác, mức tập trung.`, duLieu);
+    if (tt) ket.traLoi.unshift({ loai: "ai", noiDung: tt });
+  }
+  return ket;
 }

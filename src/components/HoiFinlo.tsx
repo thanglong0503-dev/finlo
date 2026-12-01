@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DongDanhSach, KetQuaHoi, TheMaHoi, TraLoi } from "@/lib/hoi-finlo-kieu";
+import { useDanhMuc } from "@/lib/danh-muc";
 import { mauTangGiam, phanTram } from "@/lib/dinh-dang";
 
 // Khung Hỏi Finlo ở góc phải dưới: trông như nhắn tin nhưng trả lời bằng quy tắc cố định trên số liệu Finlo (không phải AI).
@@ -16,7 +17,7 @@ const LOI_CHAO: TinNhan = {
   tu: "finlo",
   ket: {
     traLoi: [{ loai: "chu", noiDung: "Chào bạn, gõ một mã cổ phiếu (ví dụ FPT) để xem kết luận tổng hợp của Finlo, hoặc chọn một gợi ý bên dưới." }],
-    goiY: ["FPT", "So sánh HPG HSG", "Mã tích sản", "Mã đầu cơ", "Ngân hàng rẻ", "Cổ tức cao", "Khối ngoại mua"],
+    goiY: ["FPT", "Danh mục của tôi", "Mã tích sản", "Mã đầu cơ", "Ngân hàng rẻ", "Fin Rating tăng hạng", "Khối ngoại mua"],
     capNhat: "",
   },
 };
@@ -45,6 +46,7 @@ export function HoiFinlo() {
   const cuon = useRef<HTMLDivElement>(null);
   const o = useRef<HTMLInputElement>(null);
   const soTin = useRef(1);
+  const danhMuc = useDanhMuc();
 
   // Lịch sử trò chuyện lưu trên máy người dùng; chỉ đọc khi mở khung lần đầu
   function moKhung() {
@@ -105,7 +107,11 @@ export function HoiFinlo() {
     setTin((t) => [...t, { id, tu: "ban", chu: c }]);
     setDangHoi(true);
     try {
-      const r = await fetch(`/api/hoi?q=${encodeURIComponent(c)}`);
+      // Hỏi về danh mục: gửi kèm danh mục đang lưu trong trình duyệt (chỉ lúc hỏi); danh mục trống thì máy chủ hướng dẫn cách thêm
+      const veDanhMuc = /(^|\s)danh muc(\s|$)/.test(khongDau(c)) && danhMuc.length > 0;
+      const r = veDanhMuc
+        ? await fetch("/api/hoi/danh-muc", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ds: danhMuc, cau: c }) })
+        : await fetch(`/api/hoi?q=${encodeURIComponent(c)}`);
       const d = await r.json();
       setTin((t) => [...t, r.ok ? { id: id + 1, tu: "finlo", ket: d } : { id: id + 1, tu: "finlo", loi: d.loi ?? "Có lỗi, thử lại sau." }]);
     } catch {
@@ -300,6 +306,7 @@ function TraLoiHien({ x }: { x: TraLoi }) {
       </div>
     );
   if (x.loai === "the") return <TheHoi m={x.the} />;
+  if (x.loai === "danh-muc") return <DanhMucHoi x={x} />;
   if (x.loai === "so-sanh") return <SoSanhHoi ds={x.the} />;
   if (x.loai === "gia")
     return (
@@ -505,6 +512,99 @@ function DanhSachHoi({ x }: { x: Extract<TraLoi, { loai: "danh-sach" }> }) {
           {x.xemThem.nhan} →
         </Link>
       )}
+    </div>
+  );
+}
+
+const MAU_LUU_Y = { tot: "bg-tang", xau: "bg-giam", trung: "bg-dung" } as const;
+
+function DanhMucHoi({ x }: { x: Extract<TraLoi, { loai: "danh-muc" }> }) {
+  const { tong } = x;
+  return (
+    <div className="rounded-2xl border border-vien p-4">
+      <p className="font-bold">Danh mục của bạn</p>
+      <div className="mt-3 grid grid-cols-3 gap-1.5 text-center">
+        <div className="rounded-xl bg-nen-phu px-1 py-1.5">
+          <p className="text-[10px] text-chu-phu">Lãi/lỗ chung</p>
+          <p className={`text-[13px] font-bold tabular-nums ${tong.laiLo != null ? mauTangGiam(tong.laiLo) : ""}`}>{tong.laiLo != null ? phanTram(tong.laiLo) : "–"}</p>
+        </div>
+        <div className="rounded-xl bg-nen-phu px-1 py-1.5">
+          <p className="text-[10px] text-chu-phu">Fin Rating bình quân</p>
+          <p className="text-[13px] font-bold tabular-nums">{tong.finRatingTb != null ? so(tong.finRatingTb) : "–"}</p>
+        </div>
+        <div className="rounded-xl bg-nen-phu px-1 py-1.5">
+          <p className="text-[10px] text-chu-phu">Tốt / cần lưu ý</p>
+          <p className="text-[13px] font-bold tabular-nums">
+            <span className="text-tang">{tong.soTot}</span> / <span className={tong.soCanhBao ? "text-giam" : ""}>{tong.soCanhBao}</span>
+          </p>
+        </div>
+      </div>
+
+      <table className="mt-3 w-full text-[12.5px]">
+        <thead>
+          <tr className="text-[11px] text-chu-phu">
+            <th className="pb-1 text-left font-normal">Mã</th>
+            <th className="pb-1 text-left font-normal">Tỷ trọng</th>
+            <th className="pb-1 text-right font-normal">Lãi/lỗ</th>
+            <th className="pb-1 text-right font-normal">Fin Rating</th>
+          </tr>
+        </thead>
+        <tbody>
+          {x.dong.map((d) => (
+            <tr key={d.ma} className="border-t border-vien">
+              <td className="py-1.5">
+                <Link href={`/co-phieu/${d.ma}`} prefetch={false} className="font-bold hover:text-nhan">
+                  {d.ma}
+                </Link>
+                {d.hangTichSan ? <span className="ml-1 text-[10px] text-tang">TS</span> : d.hangDauCo ? <span className="ml-1 text-[10px] text-dung">ĐC</span> : null}
+              </td>
+              <td className="py-1.5">
+                <div className="flex items-center gap-1.5">
+                  <div className="h-1.5 w-12 overflow-hidden rounded-full bg-nen-phu">
+                    <div className="h-full rounded-full bg-nhan" style={{ width: `${Math.min(100, d.tyTrong)}%` }} />
+                  </div>
+                  <span className="tabular-nums">{d.tyTrong.toLocaleString("vi-VN", { maximumFractionDigits: 0 })}%</span>
+                </div>
+              </td>
+              <td className={`py-1.5 text-right tabular-nums ${d.laiLo != null ? mauTangGiam(d.laiLo) : ""}`}>{d.laiLo != null ? phanTram(d.laiLo) : "–"}</td>
+              <td className="py-1.5 text-right tabular-nums">
+                {d.finRating != null ? so(d.finRating) : "–"}
+                {d.chenhTuan != null && d.chenhTuan !== 0 && (
+                  <span className={`block text-[10px] ${d.chenhTuan > 0 ? "text-tang" : "text-giam"}`}>
+                    {d.chenhTuan > 0 ? "+" : "−"}
+                    {so(Math.abs(d.chenhTuan))} tuần này
+                  </span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      {x.nganh.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {x.nganh.map((n) => (
+            <span key={n.ten} className="rounded-full bg-nen-phu px-2.5 py-1 text-[11px]">
+              {n.ten} <span className="font-semibold tabular-nums">{n.tyTrong.toLocaleString("vi-VN", { maximumFractionDigits: 0 })}%</span>
+            </span>
+          ))}
+        </div>
+      )}
+
+      {x.luuY.length > 0 && (
+        <ul className="mt-3 space-y-1.5">
+          {x.luuY.map((l, i) => (
+            <li key={i} className="flex gap-2 text-[12.5px] leading-snug">
+              <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${MAU_LUU_Y[l.muc]}`} />
+              <span>{l.cau}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-3 text-[11px] text-chu-phu">Tỷ trọng theo giá hiện tại. TS: trong danh sách Tích sản, ĐC: Đầu cơ. Danh mục chỉ gửi lên lúc hỏi để chấm, Finlo không lưu.</p>
+      <Link href="/danh-muc" prefetch={false} className="mt-2 inline-block text-[12px] font-semibold text-nhan">
+        Mở Danh mục →
+      </Link>
     </div>
   );
 }
