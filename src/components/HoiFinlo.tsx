@@ -17,7 +17,7 @@ const LOI_CHAO: TinNhan = {
   tu: "finlo",
   ket: {
     traLoi: [{ loai: "chu", noiDung: "Chào bạn, gõ một mã cổ phiếu (ví dụ FPT) để xem kết luận tổng hợp của Finlo, hoặc chọn một gợi ý bên dưới." }],
-    goiY: ["FPT", "Danh mục của tôi", "Mã tích sản", "Mã đầu cơ", "Ngân hàng rẻ", "Fin Rating tăng hạng", "Khối ngoại mua"],
+    goiY: ["FPT", "Danh mục của tôi", "Mã tích sản", "Mã đầu cơ", "Ngân hàng rẻ", "Fin Rating tăng hạng", "Khối ngoại mua", "Mã tăng đột biến hôm nay", "Khuyến nghị CTCK mới", "Bản tin tài chính"],
     capNhat: "",
   },
 };
@@ -306,6 +306,7 @@ function TraLoiHien({ x }: { x: TraLoi }) {
       </div>
     );
   if (x.loai === "the") return <TheHoi m={x.the} />;
+  if (x.loai === "tin") return <TinHoiHien x={x} />;
   if (x.loai === "danh-muc") return <DanhMucHoi x={x} />;
   if (x.loai === "giai-thich-diem") return <GiaiThichDiemHoi g={x.g} />;
   if (x.loai === "tai-chinh") return <TaiChinhHoiHien t={x.t} />;
@@ -483,6 +484,44 @@ function SoSanhHoi({ ds }: { ds: TheMaHoi[] }) {
   );
 }
 
+// Danh sách bài báo: tiêu đề mở bài gốc ở tab mới, kèm nguồn, ngày và các mã được nhắc tới
+function TinHoiHien({ x }: { x: Extract<TraLoi, { loai: "tin" }> }) {
+  const ngay = (iso: string) => (iso ? new Date(iso).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric" }) : "");
+  return (
+    <div className="rounded-2xl border border-vien p-4">
+      <p className="font-bold">{x.tieuDe}</p>
+      <p className="mt-0.5 text-[12px] text-chu-phu">{x.moTa}</p>
+      <ul className="mt-2 divide-y divide-vien">
+        {x.ds.map((t, i) => (
+          <li key={`${t.link ?? t.tieuDe}-${i}`} className="py-2">
+            {t.link ? (
+              <a href={t.link} target="_blank" rel="noopener noreferrer nofollow" className="text-[13.5px] leading-snug font-semibold hover:text-nhan">
+                {t.tieuDe}
+              </a>
+            ) : (
+              <p className="text-[13.5px] leading-snug font-semibold">{t.tieuDe}</p>
+            )}
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-chu-phu">
+              <span>{t.nguon}</span>
+              {t.luc && <span className="tabular-nums">{ngay(t.luc)}</span>}
+              {t.ma.slice(0, 4).map((m) => (
+                <Link key={m} href={`/co-phieu/${m}`} prefetch={false} className="rounded-full bg-nen-phu px-2 py-0.5 font-semibold text-chu hover:text-nhan">
+                  {m}
+                </Link>
+              ))}
+            </p>
+          </li>
+        ))}
+      </ul>
+      {x.xemThem && (
+        <Link href={x.xemThem.href} prefetch={false} className="mt-2 inline-block text-[12px] font-semibold text-nhan">
+          {x.xemThem.nhan} →
+        </Link>
+      )}
+    </div>
+  );
+}
+
 function DanhSachHoi({ x }: { x: Extract<TraLoi, { loai: "danh-sach" }> }) {
   return (
     <div className="rounded-2xl border border-vien p-4">
@@ -490,7 +529,7 @@ function DanhSachHoi({ x }: { x: Extract<TraLoi, { loai: "danh-sach" }> }) {
       <p className="mt-0.5 text-[12px] text-chu-phu">{x.moTa}</p>
       <ol className="mt-3 divide-y divide-vien">
         {x.ds.map((d: DongDanhSach, i) => (
-          <li key={d.ma}>
+          <li key={`${d.ma}-${i}`}>
             <Link href={`/co-phieu/${d.ma}`} prefetch={false} className="flex items-center gap-2.5 py-2 hover:text-nhan">
               <span className="w-4 shrink-0 text-[12px] text-chu-phu tabular-nums">{i + 1}</span>
               <span className="min-w-0 flex-1">
@@ -500,7 +539,7 @@ function DanhSachHoi({ x }: { x: Extract<TraLoi, { loai: "danh-sach" }> }) {
               <span className="shrink-0 text-right">
                 <span className="block text-[13px] font-semibold tabular-nums">{d.chiSo}</span>
                 <span className={`block text-[11px] tabular-nums ${d.phanTram != null ? mauTangGiam(d.phanTram) : "text-chu-phu"}`}>
-                  {so(d.gia / 1000)}
+                  {d.gia > 0 ? so(d.gia / 1000) : "—"}
                   {d.phanTram != null ? ` ${phanTram(d.phanTram)}` : ""}
                 </span>
               </span>

@@ -31,8 +31,12 @@ export type TraLoi =
   | { loai: "ai"; noiDung: string; link?: { nhan: string; href: string } }
   // Chấm danh mục cá nhân (danh mục chỉ gửi lên khi người dùng hỏi, máy chủ không lưu)
   | { loai: "danh-muc"; tong: TongDanhMuc; dong: DongDanhMucHoi[]; nganh: { ten: string; tyTrong: number }[]; luuY: LuuYDanhMuc[]; canBang?: { lyDo: string; ds: DongDanhSach[] } }
+  // Danh sách bài báo / tin doanh nghiệp tìm theo mã, tên người, công ty hoặc chủ đề
+  | { loai: "tin"; tieuDe: string; moTa: string; ds: TinHoi[]; xemThem?: { nhan: string; href: string } }
   | { loai: "giai-thich-diem"; g: GiaiThichDiem }
   | { loai: "tai-chinh"; t: TaiChinhHoi };
+
+export type TinHoi = { tieuDe: string; link: string | null; nguon: string; luc: string; ma: string[] };
 
 export type GiaiThichDiem = {
   ma: string;

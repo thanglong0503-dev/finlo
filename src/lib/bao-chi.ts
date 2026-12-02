@@ -69,3 +69,26 @@ export async function layBaoChi(dsMa: string[]): Promise<BaiBao[]> {
     .filter((b) => b.tieuDe && b.link && !daCo.has(b.link) && daCo.add(b.link))
     .sort((a, b) => b.luc.localeCompare(a.luc));
 }
+
+// Tìm tin theo từ khoá (tên người, công ty, chủ đề) qua RSS tìm kiếm công khai của Google News, dùng cho Hỏi Finlo.
+// RSS chuyên mục ở trên chỉ có vài chục bài mới nhất nên thường không có tin về một người hay sự kiện cụ thể.
+export type TinTimKiem = { tieuDe: string; link: string; luc: string; nguon: string };
+
+export async function timTinTheoTuKhoa(tuKhoa: string): Promise<TinTimKiem[]> {
+  "use cache: remote";
+  cacheLife({ stale: 600, revalidate: 1800, expire: 7200 });
+  const q = encodeURIComponent(`${tuKhoa} when:30d`);
+  const r = await fetch(`https://news.google.com/rss/search?q=${q}&hl=vi&gl=VN&ceid=VN:vi`, {
+    signal: AbortSignal.timeout(8000),
+    headers: { "user-agent": "FinloBot/1.0 (+https://www.finlo.id.vn)" },
+  });
+  if (!r.ok) throw new Error(`Google News ${r.status}`);
+  const xml = await r.text();
+  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 15).map(([, item]) => {
+    const nguon = the(item, "source");
+    // Tiêu đề Google News có đuôi " - Tên báo": bỏ đi vì đã có cột nguồn
+    const tieuDe = the(item, "title").replace(new RegExp(`\\s+-\\s+${nguon.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`), "");
+    const luc = new Date(the(item, "pubDate"));
+    return { tieuDe, link: the(item, "link"), luc: Number.isNaN(luc.getTime()) ? "" : luc.toISOString(), nguon: nguon || "Google News" };
+  });
+}
