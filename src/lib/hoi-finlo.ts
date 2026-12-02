@@ -200,7 +200,6 @@ function timTheoTen(q: string, ds: { ma: string; ten: string; giaTri20?: number 
 // Mỗi câu trả lời loại này kèm đoạn dữ liệu dạng chữ để AI (nếu bật) viết tóm tắt đúng trên số liệu đó.
 const DU_LIEU_AI = new WeakMap<KetQuaHoi, { yeuCau: string; duLieu: string; link?: { nhan: string; href: string } }>();
 
-const ngayNgan = (iso: string) => (iso ? new Date(iso).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit" }) : "");
 
 // Mã tăng mạnh và mã có thanh khoản gấp nhiều lần bình quân 20 phiên, theo bảng giá mới nhất
 async function dotBienHoi(th: TongHop, nganh: string[]): Promise<{ traLoi: TraLoi[]; duLieu: string }> {
@@ -281,7 +280,8 @@ async function tinHoi(th: TongHop, ma: string[], tuKhoa: string[]): Promise<TinH
     .slice(0, 8);
 }
 
-const vanBanTin = (ds: TinHoi[]) => ds.map((t) => `- ${ngayNgan(t.luc)} ${t.nguon}: ${t.tieuDe}`).join("\n");
+const ngayDu = (iso: string) => (iso ? new Date(iso).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric" }) : "không rõ ngày");
+const vanBanTin = (ds: TinHoi[]) => ds.map((t) => `- Ngày ${ngayDu(t.luc)}, ${t.nguon}: ${t.tieuDe}`).join("\n");
 
 // "tín hiệu", "tín dụng", "niềm tin"... không phải hỏi tin tức
 const TU_GHEP_TIN = /\btin(?= (hieu|dung|chap|phieu|thac|nhiem|tuong|cay|nguong)\b)|(?<=niem )tin\b/g;
@@ -326,7 +326,7 @@ async function traTin(ma: string[], tuKhoa: string[], th?: TongHop): Promise<Ket
   }
   const kq: KetQuaHoi = { traLoi, goiY: maOk.length ? [`Khuyến nghị ${maOk[0]}`, `${maOk[0]} kết quả kinh doanh`, "Bản tin tài chính"] : ["Bản tin tài chính", "Mã tăng đột biến hôm nay", "Khuyến nghị CTCK mới"], capNhat: t.capNhat };
   DU_LIEU_AI.set(kq, {
-    yeuCau: `Tóm tắt các tin dưới đây về ${ten}: những sự việc chính được nhắc tới. Chỉ nói điều các tiêu đề nêu và ghi rõ là theo báo chí; không suy đoán, không nhận xét về cá nhân, không thêm thông tin ngoài danh sách.`,
+    yeuCau: `Tóm tắt các tin dưới đây về ${ten}: những sự việc chính được nhắc tới. Chỉ nói điều các tiêu đề nêu và ghi rõ là theo báo chí; không suy đoán, không nhận xét về cá nhân, không thêm thông tin ngoài danh sách. Nếu các tin có vẻ nói về những người hoặc tổ chức khác nhau trùng tên (ví dụ một doanh nhân và một quan chức), nói rõ điều đó và tách riêng từng người, tuyệt đối không gộp sự việc của người này cho người kia. Dùng đúng ngày ghi trong dữ liệu.`,
     duLieu: vanBanTin(ds),
   });
   return kq;
