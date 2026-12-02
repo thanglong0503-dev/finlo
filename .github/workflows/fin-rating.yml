@@ -4,8 +4,10 @@
 name: Fin Rating mỗi tuần
 
 on:
+  # Phút lẻ và một lần chạy bù vì GitHub hay bỏ lịch đặt đúng giờ chẵn; chạy lại trong tuần không ghi đè điểm tuần trước
   schedule:
-    - cron: "0 1 * * 6"
+    - cron: "29 1 * * 6" # 08:29 thứ Bảy giờ Việt Nam
+    - cron: "11 23 * * 6" # 06:11 Chủ nhật, chạy bù
   workflow_dispatch:
   push:
     branches: [main]

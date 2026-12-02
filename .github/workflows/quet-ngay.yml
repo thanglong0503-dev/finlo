@@ -3,8 +3,13 @@
 name: Quét mỗi ngày
 
 on:
+  # GitHub hay bỏ hoặc trễ lịch đặt đúng giờ chẵn (tối 01/12/2026 bị bỏ hẳn), nên đặt phút lẻ và chạy nhiều lần.
+  # Lần sau thấy dữ liệu không đổi thì không commit, nên chạy thừa không sao.
   schedule:
-    - cron: "0 11 * * 1-5"
+    - cron: "23 11 * * 1-5" # 18:23 giờ Việt Nam
+    - cron: "47 12 * * 1-5" # 19:47
+    - cron: "17 15 * * 1-5" # 22:17
+    - cron: "41 23 * * 1-5" # 06:41 sáng hôm sau, chạy bù nếu tối qua lỡ (trước giờ mở cửa)
   workflow_dispatch:
   # Chạy luôn khi quy tắc quét thay đổi (lần commit tự động chỉ đổi file dữ liệu nên không lặp)
   push:

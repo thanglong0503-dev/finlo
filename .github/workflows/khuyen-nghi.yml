@@ -3,8 +3,10 @@
 name: Khuyến nghị CTCK
 
 on:
+  # Phút lẻ và chạy hai lần vì GitHub hay bỏ lịch đặt đúng giờ chẵn; dữ liệu không đổi thì không commit
   schedule:
-    - cron: "0 12 * * 1-5"
+    - cron: "37 12 * * 1-5" # 19:37 giờ Việt Nam
+    - cron: "53 23 * * 1-5" # 06:53 sáng hôm sau, chạy bù
   workflow_dispatch:
   # Chạy luôn khi bộ thu thập thay đổi (lần commit tự động chỉ đổi file dữ liệu nên không lặp)
   push:
