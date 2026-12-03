@@ -1,4 +1,4 @@
-{"capNhat":"2026-12-03T15:19:24.793Z","kyHan":365,"catLo":15,"bao":[
+{"capNhat":"2026-12-03T22:23:09.249Z","kyHan":365,"catLo":15,"bao":[
 {"id":23275,"ma":"KDH","ctck":"DSC","ngay":"2026-11-23","tieuDe":"KDH: Khuyến nghị MUA với giá mục tiêu 23,000 đồng/cổ phiếu","khuyenNghi":"MUA","nhom":"mua","gia":23000,"upside":53.8,"giaPH":15350,"kq":{"nhom":"mua","trangThai":"dang","upside":49.8,"ngayKet":"2026-12-03","soNgay":8,"loiNhuan":-13.6,"vuotChiSo":-11.8}},
 {"id":23274,"ma":"GDA","ctck":"KIS","ngay":"2026-11-26","tieuDe":"GDA: Báo cáo cập nhật KQKD Q3/2026","khuyenNghi":null,"nhom":null,"gia":null,"upside":null},
 {"id":23273,"ma":"VLB","ctck":"DSC","ngay":"2026-11-27","tieuDe":"VLB: Khuyến nghị MUA với giá mục tiêu 61,800 đồng/cổ phiếu","khuyenNghi":"MUA","nhom":"mua","gia":61800,"upside":28.8,"giaPH":null,"kq":{"nhom":"mua","trangThai":"dang","upside":28.8,"ngayKet":"2026-12-03","soNgay":3,"loiNhuan":1,"vuotChiSo":0.5}},
