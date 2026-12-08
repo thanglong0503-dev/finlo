@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { DongDanhSach, GiaiThichDiem, KetQuaHoi, TaiChinhHoi, TheMaHoi, TraLoi } from "@/lib/hoi-finlo-kieu";
+import type { DongDanhSach, GiaiThichDiem, KetQuaHoi, TaiChinhHoi, TheMaHoi, TongQuanHoi, TraLoi } from "@/lib/hoi-finlo-kieu";
 import { useDanhMuc } from "@/lib/danh-muc";
 import { mauTangGiam, phanTram } from "@/lib/dinh-dang";
 
@@ -311,6 +311,7 @@ function TraLoiHien({ x }: { x: TraLoi }) {
   if (x.loai === "giai-thich-diem") return <GiaiThichDiemHoi g={x.g} />;
   if (x.loai === "tai-chinh") return <TaiChinhHoiHien t={x.t} />;
   if (x.loai === "so-sanh") return <SoSanhHoi ds={x.the} />;
+  if (x.loai === "thi-truong") return <TongQuanHoiHien t={x.t} />;
   if (x.loai === "gia")
     return (
       <div className="rounded-2xl border border-vien p-4">
@@ -774,6 +775,152 @@ function TaiChinhHoiHien({ t }: { t: TaiChinhHoi }) {
       <Link href={`/co-phieu/${t.ma}/tai-chinh`} prefetch={false} className="mt-3 inline-block text-[12px] font-semibold text-nhan">
         Báo cáo tài chính đầy đủ →
       </Link>
+    </div>
+  );
+}
+
+const tyGon = (x: number) => `${x.toLocaleString("vi-VN", { maximumFractionDigits: x >= 100 ? 0 : 1 })} tỷ`;
+
+function DsMa({ ten, ds, giaTri }: { ten: string; ds: TongQuanHoi["maTang"]; giaTri?: boolean }) {
+  return ds.length ? (
+    <div>
+      <p className="mb-1 text-[11px] text-chu-phu">{ten}</p>
+      <ul className="space-y-0.5">
+        {ds.map((m) => (
+          <li key={m.ma} className="flex justify-between gap-2 text-[12.5px]">
+            <Link href={`/co-phieu/${m.ma}`} prefetch={false} className="font-semibold hover:text-nhan">
+              {m.ma}
+            </Link>
+            <span className="tabular-nums">
+              {giaTri && <span className="mr-1.5 text-chu-phu">{tyGon(m.giaTri)}</span>}
+              <span className={mauTangGiam(m.phanTram)}>{phanTram(m.phanTram)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ) : null;
+}
+
+// Tổng quan thị trường: chỉ số, độ rộng, thanh khoản, ngành, mã ảnh hưởng, khối ngoại, mã nổi bật
+function TongQuanHoiHien({ t }: { t: TongQuanHoi }) {
+  const tong = t.doRong.tang + t.doRong.giam + t.doRong.dung || 1;
+  return (
+    <div className="rounded-2xl border border-vien p-4">
+      <p className="font-bold">Tổng quan thị trường</p>
+      <p className="mt-0.5 text-[12px] text-chu-phu">{t.nhan}</p>
+
+      <div className="mt-3 grid grid-cols-2 gap-1.5">
+        {t.chiSo.map((c) => (
+          <div key={c.ma} className="rounded-xl bg-nen-phu px-2.5 py-2">
+            <p className="text-[11px] text-chu-phu">{c.ten}</p>
+            <p className="text-[15px] font-bold tabular-nums">
+              {c.diem.toLocaleString("vi-VN", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}
+            </p>
+            <p className={`text-[11.5px] tabular-nums ${mauTangGiam(c.phanTram)}`}>
+              {c.thayDoi > 0 ? "+" : c.thayDoi < 0 ? "−" : ""}
+              {Math.abs(c.thayDoi).toLocaleString("vi-VN", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}{" "}
+              ({phanTram(c.phanTram)})
+            </p>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-3">
+        <div className="flex h-2 overflow-hidden rounded-full bg-nen-noi">
+          <div className="bg-tang" style={{ width: `${(t.doRong.tang / tong) * 100}%` }} />
+          <div className="bg-dung" style={{ width: `${(t.doRong.dung / tong) * 100}%` }} />
+          <div className="bg-giam" style={{ width: `${(t.doRong.giam / tong) * 100}%` }} />
+        </div>
+        <p className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-[12px] tabular-nums">
+          <span className="text-tang">
+            {t.doRong.tang} tăng
+            {t.doRong.tran ? ` · ${t.doRong.tran} trần` : ""}
+          </span>
+          <span className="text-dung">{t.doRong.dung} đứng</span>
+          <span className="text-giam">
+            {t.doRong.giam} giảm{t.doRong.san ? ` · ${t.doRong.san} sàn` : ""}
+          </span>
+        </p>
+        <p className="mt-1 text-[12px] text-chu-phu">
+          Giá trị khớp <span className="font-semibold text-chu tabular-nums">{tyGon(t.giaTri)}</span>
+          {t.soVoiTb != null && <span className={mauTangGiam(t.soVoiTb)}> ({phanTram(t.soVoiTb)} so bình quân 20 phiên)</span>}
+        </p>
+      </div>
+
+      <p className="mt-3 text-[13px] leading-relaxed">{t.nhanXet}</p>
+
+      {(t.nganhTang.length > 0 || t.nganhGiam.length > 0) && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {[...t.nganhTang, ...t.nganhGiam].map((n) => (
+            <span key={n.ten} className="rounded-full bg-nen-phu px-2.5 py-1 text-[11px]">
+              {n.ten} <span className={`font-semibold tabular-nums ${mauTangGiam(n.phanTram)}`}>{phanTram(n.phanTram)}</span>
+            </span>
+          ))}
+        </div>
+      )}
+
+      {(t.keoLen.length > 0 || t.keoXuong.length > 0) && (
+        <div className="mt-3">
+          <p className="mb-1 text-[11px] text-chu-phu">Ảnh hưởng tới VN-Index (điểm, ước tính)</p>
+          <div className="flex flex-wrap gap-1.5">
+            {[...t.keoLen, ...t.keoXuong].map((x) => (
+              <Link key={x.ma} href={`/co-phieu/${x.ma}`} prefetch={false} className="rounded-full bg-nen-phu px-2.5 py-1 text-[11px] hover:bg-vien">
+                {x.ma}{" "}
+                <span className={`font-semibold tabular-nums ${mauTangGiam(x.diem)}`}>
+                  {x.diem > 0 ? "+" : "−"}
+                  {Math.abs(x.diem).toLocaleString("vi-VN", {
+                    maximumFractionDigits: 2,
+                  })}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
+        <DsMa ten="Tăng mạnh (từ 5 tỷ)" ds={t.maTang} />
+        <DsMa ten="Giảm mạnh (từ 5 tỷ)" ds={t.maGiam} />
+        <div className="col-span-2">
+          <DsMa ten="Giao dịch nhiều nhất" ds={t.maGiaTri} giaTri />
+        </div>
+      </div>
+
+      {t.ngoai && (
+        <div className="mt-3 rounded-xl bg-nen-phu px-3 py-2 text-[12px]">
+          <p>
+            Khối ngoại{" "}
+            <span className={`font-semibold tabular-nums ${mauTangGiam(t.ngoai.mua - t.ngoai.ban)}`}>
+              {t.ngoai.mua >= t.ngoai.ban ? "mua" : "bán"} ròng {tyGon(Math.abs(t.ngoai.mua - t.ngoai.ban))}
+            </span>
+            <span className="text-chu-phu">
+              {" "}
+              (mua {tyGon(t.ngoai.mua)}, bán {tyGon(t.ngoai.ban)})
+            </span>
+          </p>
+          {t.ngoai.muaRong.length > 0 && <p className="mt-0.5 text-chu-phu">Mua ròng: {t.ngoai.muaRong.map((x) => `${x.ma} ${tyGon(x.rong)}`).join(", ")}</p>}
+          {t.ngoai.banRong.length > 0 && <p className="mt-0.5 text-chu-phu">Bán ròng: {t.ngoai.banRong.map((x) => `${x.ma} ${tyGon(-x.rong)}`).join(", ")}</p>}
+        </div>
+      )}
+
+      <div className="mt-3 flex flex-wrap gap-2 text-[12px]">
+        <Link href="/thi-truong" prefetch={false} className="rounded-full bg-nen-noi px-3 py-1.5 font-semibold hover:bg-vien">
+          Tổng quan thị trường
+        </Link>
+        <Link href="/ban-tin" prefetch={false} className="rounded-full bg-nen-noi px-3 py-1.5 font-semibold hover:bg-vien">
+          Bản tin cuối phiên
+        </Link>
+        <Link href="/bang-gia" prefetch={false} className="rounded-full bg-nen-noi px-3 py-1.5 font-semibold hover:bg-vien">
+          Bảng giá
+        </Link>
+      </div>
     </div>
   );
 }

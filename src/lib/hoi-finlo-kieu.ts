@@ -34,7 +34,27 @@ export type TraLoi =
   // Danh sách bài báo / tin doanh nghiệp tìm theo mã, tên người, công ty hoặc chủ đề
   | { loai: "tin"; tieuDe: string; moTa: string; ds: TinHoi[]; xemThem?: { nhan: string; href: string } }
   | { loai: "giai-thich-diem"; g: GiaiThichDiem }
-  | { loai: "tai-chinh"; t: TaiChinhHoi };
+  | { loai: "tai-chinh"; t: TaiChinhHoi }
+  // Tổng quan thị trường trong phiên (hoặc cuối ngày gần nhất)
+  | { loai: "thi-truong"; t: TongQuanHoi };
+
+export type MaTongQuan = { ma: string; phanTram: number; giaTri: number }; // giaTri: tỷ đồng
+export type TongQuanHoi = {
+  nhan: string; // "Phiên 08/12/2026, cập nhật 15:00"
+  nhanXet: string; // vài câu tóm tắt tự viết theo quy tắc (không cần AI)
+  chiSo: { ma: string; ten: string; diem: number; thayDoi: number; phanTram: number; tangGiam: { tang: number; giam: number; dung: number } | null }[];
+  doRong: { tang: number; giam: number; dung: number; tran: number; san: number };
+  giaTri: number; // tỷ đồng, toàn thị trường
+  soVoiTb: number | null; // % so với bình quân 20 phiên
+  nganhTang: { ten: string; phanTram: number }[];
+  nganhGiam: { ten: string; phanTram: number }[];
+  maTang: MaTongQuan[];
+  maGiam: MaTongQuan[];
+  maGiaTri: MaTongQuan[];
+  keoLen: { ma: string; diem: number }[]; // điểm đóng góp ước tính cho VN-Index
+  keoXuong: { ma: string; diem: number }[];
+  ngoai: { mua: number; ban: number; muaRong: { ma: string; rong: number }[]; banRong: { ma: string; rong: number }[] } | null; // tỷ đồng
+};
 
 export type TinHoi = { tieuDe: string; link: string | null; nguon: string; luc: string; ma: string[] };
 
