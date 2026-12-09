@@ -248,6 +248,22 @@ async function timAnhChup<T>(thuMuc: "bang" | "chi-so"): Promise<T | null> {
     const res = await fetch(`${BASE}/realtime/${thuMuc}/${ngay}/${hhmm}.json`, { signal: AbortSignal.timeout(8000) });
     return res.ok ? ((await res.json()) as T) : null;
   };
+  const trongPhien = (p: number) => p >= PHIEN_SANG[0] && (p <= PHIEN_SANG[1] || p >= PHIEN_CHIEU[0]);
+  // Thử song song nhiều phút (xếp giảm dần), lấy file muộn nhất có thật
+  const muonNhat = async (ngay: string, dsPhut: number[]) => {
+    const kq = await Promise.all(dsPhut.map((p) => thu(ngay, p).catch(() => null)));
+    const i = kq.findIndex((x) => x);
+    return i < 0 ? null : { phut: dsPhut[i], tho: kq[i] as T };
+  };
+  const doXa = async (ngay: string, tu: number) => {
+    const thua: number[] = [];
+    for (let p = tu; p >= PHIEN_SANG[0]; p -= 10) if (trongPhien(p)) thua.push(p);
+    const moc = await muonNhat(ngay, thua);
+    if (!moc) return null;
+    const ky: number[] = [];
+    for (let p = Math.min(tu, moc.phut + 9); p > moc.phut; p--) if (trongPhien(p)) ky.push(p);
+    return (await muonNhat(ngay, ky))?.tho ?? moc.tho;
+  };
 
   const bay = gioVietNam();
   let ngay = bay.ngay;
@@ -260,6 +276,9 @@ async function timAnhChup<T>(thuMuc: "bang" | "chi-so"): Promise<T | null> {
       const moc = t > PHIEN_CHIEU[1] ? PHIEN_CHIEU[1] : t > PHIEN_SANG[1] && t < PHIEN_CHIEU[0] ? PHIEN_SANG[1] : t;
       // Thử vài phút gần nhất (file có thể ghi trễ)
       for (let i = 0; i < 4 && !tho; i++) tho = await thu(ngay, moc - i);
+      // Mofi có lúc ngừng ghi giữa phiên (09/12/2026 dừng ở 14:10): trong ngày hôm nay, dò thưa mỗi 10 phút rồi dò kỹ
+      // quanh mốc tìm được, để giữ dữ liệu trong phiên (khối ngoại, giá tham chiếu…) thay vì rơi về hôm trước
+      if (!tho && lui === 0) tho = await doXa(ngay, moc - 4);
     }
     if (!tho) {
       // Lùi về 15:30 của ngày trước
