@@ -69,6 +69,12 @@ def main():
         "loiSuatThuc": [vm["DFII10"].get(t) for t in thang],
         "chiSoUsd": [vm["DTWEXBGS"].get(t) for t in thang],
     }
+    # Số liệu không đổi so với file cũ (chỉ khác ngày tạo) thì giữ nguyên file, tránh commit thừa
+    if RA.exists():
+        cu = json.loads(RA.read_text(encoding="utf-8"))
+        if {k: v for k, v in cu.items() if k != "taoLuc"} == {k: v for k, v in data.items() if k != "taoLuc"}:
+            print("Số liệu không đổi, giữ nguyên file")
+            return
     RA.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"Ghi {RA.name}: {len(thang)} tháng, {thang[0]} → {thang[-1]}, vàng cuối {data['vang'][-1]}")
 
