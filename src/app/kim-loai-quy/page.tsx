@@ -4,9 +4,16 @@ import { Suspense } from "react";
 import { BieuDoVang } from "@/components/BieuDoVang";
 import { BangMo, LuoiMo } from "@/components/KhungCho";
 import { usd, vnd } from "@/lib/dinh-dang";
+import Link from "next/link";
+import { BieuDoVangLs } from "@/components/vang/BieuDoVangLs";
+import { ptVn, thangVn } from "@/components/vang/KhoiVang";
 import { layBangVang, type ThuongHieuVang } from "@/lib/mofi";
+import { chuoi, loiNhuanKep, vangCuoi } from "@/lib/vang-dai-han";
 
-export const metadata: Metadata = { title: "Giá vàng hôm nay" };
+export const metadata: Metadata = {
+  title: "Giá vàng hôm nay",
+  description: "Giá vàng SJC, vàng nhẫn theo thương hiệu, vàng thế giới quy đổi; lịch sử giá vàng, chu kỳ, vĩ mô, tích sản, khai thác và dự trữ vàng các nước.",
+};
 
 const gio = (iso: string | null) =>
   iso
@@ -44,6 +51,7 @@ async function NoiDung() {
   await connection();
   const vang = await layBangVang();
   const { theGioi } = vang;
+  const cuoi = vangCuoi();
 
   // Vàng miếng SJC 1 lượng: giá bán thấp nhất giữa các thương hiệu, so với vàng thế giới quy đổi
   const giaMieng = vang.thuongHieu.map((th) => th.gia["mieng-luong"]?.ban).filter((x): x is number => x != null);
@@ -87,6 +95,34 @@ async function NoiDung() {
         <div className="mt-4 border border-vien p-4 rounded-2xl overflow-hidden">
           <BieuDoVang duong={vang.lichSu.map((d) => ({ ten: d.ten, diem: d.diem }))} />
         </div>
+      </section>
+
+      <section className="mt-8 rounded-3xl bg-nen-phu p-5 sm:p-6">
+        <p className="nhan-muc">Dài hạn</p>
+        <h2 className="mt-2 text-xl leading-[1.25] font-bold tracking-[-0.03em]">Vàng thế giới 10 năm qua</h2>
+        <p className="mt-1 text-chu-phu">
+          USD/ounce, trung bình tháng. Trung bình tháng {thangVn(cuoi.thang)}: {usd(cuoi.gia)} USD, {ptVn(loiNhuanKep(`${Number(cuoi.thang.slice(0, 4)) - 10}${cuoi.thang.slice(4)}`) ?? 0)}{" "}
+          mỗi năm trong 10 năm.
+        </p>
+        <div className="mt-4">
+          <BieuDoVangLs duong={[{ ten: "Vàng", diem: chuoi("vang", `${Number(cuoi.thang.slice(0, 4)) - 10}${cuoi.thang.slice(4)}`), kieu: "vung", mau: "--dung" }]} cao={280} />
+        </div>
+      </section>
+
+      <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {[
+          { href: "/kim-loai-quy/lich-su", ten: "Lịch sử & chu kỳ", mo: "Giá từ 1960, chu kỳ tăng giảm, đỉnh từng năm, sự kiện khiến vàng lập đỉnh" },
+          { href: "/kim-loai-quy/vi-mo", ten: "Vĩ mô", mo: "Lợi suất thực, đô la Mỹ, lãi suất Fed, lạm phát, tỷ lệ vàng/bạc, vàng/dầu" },
+          { href: "/kim-loai-quy/viet-nam", ten: "Vàng ở Việt Nam", mo: "Giá quy đổi ra đồng từ 1991, so với lạm phát, tiết kiệm, chênh lệch SJC" },
+          { href: "/kim-loai-quy/tich-san", ten: "Tích sản vàng", mo: "Mô phỏng mua đều mỗi tháng, giữ bao lâu thì ít lỗ, các đợt giảm sâu" },
+          { href: "/kim-loai-quy/khai-thac", ten: "Khai thác & cung cầu", mo: "Sản lượng, trữ lượng từng nước, cung cầu thế giới, chu kỳ mỏ" },
+          { href: "/kim-loai-quy/du-tru", ten: "Dự trữ các nước", mo: "Kho vàng từng quốc gia, ngân hàng trung ương mua ròng mỗi năm" },
+        ].map((x) => (
+          <Link key={x.href} href={x.href} prefetch={false} className="rounded-2xl bg-nen-phu p-5 transition-colors hover:bg-nen-noi">
+            <p className="font-semibold">{x.ten}</p>
+            <p className="mt-1 text-[13px] text-chu-phu">{x.mo}</p>
+          </Link>
+        ))}
       </section>
 
       <section className="mt-8 border-t border-vien pt-6">

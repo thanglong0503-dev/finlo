@@ -86,7 +86,13 @@ const CAY: Omit<NhomMenu, "trang">[] = [
       {
         ten: "Hàng hoá",
         trang: [
-          { href: "/kim-loai-quy", nhan: "Kim loại quý", moTa: "Giá vàng SJC, nhẫn trơn theo thương hiệu", tuKhoa: "vang sjc kim loai quy pnj" },
+          { href: "/kim-loai-quy", nhan: "Giá vàng hôm nay", moTa: "Giá vàng SJC, nhẫn trơn theo thương hiệu, vàng thế giới", tuKhoa: "vang sjc kim loai quy pnj gia vang hom nay" },
+          { href: "/kim-loai-quy/lich-su", nhan: "Lịch sử giá vàng", moTa: "Từ 1960: chu kỳ tăng giảm, đỉnh từng năm, sự kiện làm vàng lập đỉnh", tuKhoa: "lich su gia vang chu ky dinh vang 1980 2011 chien tranh khung hoang" },
+          { href: "/kim-loai-quy/vi-mo", nhan: "Vàng và vĩ mô", moTa: "Lãi suất thực, đô la Mỹ, Fed, lạm phát, vàng/bạc, vàng/dầu", tuKhoa: "vang vi mo lai suat thuc fed usd dxy lam phat ty le vang bac bach kim" },
+          { href: "/kim-loai-quy/viet-nam", nhan: "Vàng ở Việt Nam", moTa: "Giá quy đổi ra đồng, so với lạm phát, tiết kiệm, chênh lệch SJC", tuKhoa: "vang viet nam sjc chenh lech nghi dinh 24 232 ty gia" },
+          { href: "/kim-loai-quy/tich-san", nhan: "Tích sản vàng", moTa: "Mô phỏng mua vàng đều mỗi tháng, giữ bao lâu thì ít lỗ", tuKhoa: "tich san vang tich luy mua deu dca lai lo" },
+          { href: "/kim-loai-quy/khai-thac", nhan: "Khai thác vàng", moTa: "Sản lượng, trữ lượng từng nước, cung cầu thế giới, chu kỳ mỏ", tuKhoa: "san luong khai thac vang mo tru luong cung cau chi phi aisc" },
+          { href: "/kim-loai-quy/du-tru", nhan: "Dự trữ vàng các nước", moTa: "Kho vàng từng quốc gia, ngân hàng trung ương mua ròng mỗi năm", tuKhoa: "du tru vang cac nuoc kho vang ngan hang trung uong mua vang my trung quoc nga" },
         ],
       },
     ],
