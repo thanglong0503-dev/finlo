@@ -48,16 +48,26 @@ def fred(ma: str):
     return out
 
 
+def gdp_nguoi_vn():
+    # GDP bình quân đầu người của Việt Nam theo giá hiện hành, tính bằng đồng (World Bank NY.GDP.PCAP.CN)
+    url = "https://api.worldbank.org/v2/country/VNM/indicator/NY.GDP.PCAP.CN?format=json&per_page=100"
+    ds = json.loads(tai(url))[1] or []
+    out = sorted((int(d["date"]), round(d["value"])) for d in ds if d.get("value"))
+    return {"nam": [n for n, _ in out], "gt": [v for _, v in out]}
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     gia, cap_nhat = gia_the_gioi()
     thang = sorted(t for t, g in gia.items() if g["vang"] is not None)
     vm = {ma: fred(ma) for ma in FRED}
+    gdp = gdp_nguoi_vn()
     data = {
         "taoLuc": date.today().isoformat(),
         "nguon": {
             "gia": f"Ngân hàng Thế giới – Commodity Price Data (Pink Sheet), trung bình tháng. {cap_nhat}",
             "viMo": "FRED, Ngân hàng Dự trữ Liên bang St. Louis: CPIAUCSL, FEDFUNDS, DFII10, DTWEXBGS (trung bình tháng)",
+            "gdp": "Ngân hàng Thế giới – World Development Indicators: GDP bình quân đầu người Việt Nam, giá hiện hành (NY.GDP.PCAP.CN)",
         },
         "thang": thang,
         "vang": [gia[t]["vang"] for t in thang],
@@ -68,6 +78,7 @@ def main():
         "laiSuatFed": [vm["FEDFUNDS"].get(t) for t in thang],
         "loiSuatThuc": [vm["DFII10"].get(t) for t in thang],
         "chiSoUsd": [vm["DTWEXBGS"].get(t) for t in thang],
+        "gdpNguoiVn": gdp,
     }
     # Số liệu không đổi so với file cũ (chỉ khác ngày tạo) thì giữ nguyên file, tránh commit thừa
     if RA.exists():

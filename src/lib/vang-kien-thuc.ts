@@ -161,3 +161,51 @@ export const SO_KHAI_THAC = [
   { so: "≈ 15 – 20 năm", nhan: "Từ khi phát hiện mỏ tới lúc khai thác", nguon: "S&P Global", phu: "Giá tăng hôm nay phải mất cả thập kỷ mới thành nguồn cung mới." },
   { so: "≈ 1.400 – 1.600 USD/oz", nhan: "Chi phí duy trì toàn phần (AISC) bình quân ngành", nguon: "WGC, Metals Focus, 2024 – 2025", phu: "Khi giá vàng ở dưới vùng này lâu, nhiều mỏ thua lỗ và đóng cửa." },
 ];
+
+// ---- Lương ở Việt Nam, dùng để đo giá vàng bằng thu nhập (đồng/tháng, áp dụng từ tháng `tu`) ----
+
+// Lương tối thiểu chung, từ 2013 gọi là lương cơ sở: mức để tính lương khu vực nhà nước
+export const LUONG_CO_SO: { tu: string; gt: number; vb: string }[] = [
+  { tu: "1993-04", gt: 120_000, vb: "NĐ 25/CP" },
+  { tu: "1997-01", gt: 144_000, vb: "NĐ 06/CP" },
+  { tu: "2000-01", gt: 180_000, vb: "NĐ 175/1999" },
+  { tu: "2001-01", gt: 210_000, vb: "NĐ 77/2000" },
+  { tu: "2003-01", gt: 290_000, vb: "NĐ 03/2003" },
+  { tu: "2005-10", gt: 350_000, vb: "NĐ 118/2005" },
+  { tu: "2006-10", gt: 450_000, vb: "NĐ 94/2006" },
+  { tu: "2008-01", gt: 540_000, vb: "NĐ 166/2007" },
+  { tu: "2009-05", gt: 650_000, vb: "NĐ 33/2009" },
+  { tu: "2010-05", gt: 730_000, vb: "NĐ 28/2010" },
+  { tu: "2011-05", gt: 830_000, vb: "NĐ 22/2011" },
+  { tu: "2012-05", gt: 1_050_000, vb: "NĐ 31/2012" },
+  { tu: "2013-07", gt: 1_150_000, vb: "NĐ 66/2013" },
+  { tu: "2016-05", gt: 1_210_000, vb: "NĐ 47/2016" },
+  { tu: "2017-07", gt: 1_300_000, vb: "NĐ 47/2017" },
+  { tu: "2018-07", gt: 1_390_000, vb: "NĐ 72/2018" },
+  { tu: "2019-07", gt: 1_490_000, vb: "NĐ 38/2019" },
+  { tu: "2023-07", gt: 1_800_000, vb: "NĐ 24/2023" },
+  { tu: "2024-07", gt: 2_340_000, vb: "NĐ 73/2024" },
+];
+
+// Lương tối thiểu vùng I cho người lao động ở doanh nghiệp (Hà Nội, TP.HCM nội thành…), áp dụng chung mọi loại doanh nghiệp từ 10/2011
+export const LUONG_TOI_THIEU_VUNG_1: { tu: string; gt: number; vb: string }[] = [
+  { tu: "2011-10", gt: 2_000_000, vb: "NĐ 70/2011" },
+  { tu: "2013-01", gt: 2_350_000, vb: "NĐ 103/2012" },
+  { tu: "2014-01", gt: 2_700_000, vb: "NĐ 182/2013" },
+  { tu: "2015-01", gt: 3_100_000, vb: "NĐ 103/2014" },
+  { tu: "2016-01", gt: 3_500_000, vb: "NĐ 122/2015" },
+  { tu: "2017-01", gt: 3_750_000, vb: "NĐ 153/2016" },
+  { tu: "2018-01", gt: 3_980_000, vb: "NĐ 141/2017" },
+  { tu: "2019-01", gt: 4_180_000, vb: "NĐ 157/2018" },
+  { tu: "2020-01", gt: 4_420_000, vb: "NĐ 90/2019" },
+  { tu: "2022-07", gt: 4_680_000, vb: "NĐ 38/2022" },
+  { tu: "2024-07", gt: 4_960_000, vb: "NĐ 74/2024" },
+  { tu: "2026-01", gt: 5_310_000, vb: "NĐ 293/2025" },
+];
+
+// Mức lương có hiệu lực tại tháng t (YYYY-MM), null nếu trước mốc đầu tiên
+export function luongTai(bang: { tu: string; gt: number }[], t: string): number | null {
+  let gt: number | null = null;
+  for (const m of bang) if (m.tu <= t) gt = m.gt;
+  return gt;
+}

@@ -32,6 +32,13 @@ export type MocVang = { time: string; text: string; tren?: boolean; mau?: string
 const MAU_MAC_DINH = ["--nhan", "--chu", "--dung", "--san-gia", "--tran"];
 const bien = (ten: string) => getComputedStyle(document.documentElement).getPropertyValue(ten).trim();
 
+// Thêm độ trong suốt cho màu hex (kể cả dạng rút gọn #fff); màu dạng khác giữ nguyên
+function trongSuot(mau: string, alpha: string) {
+  const m = /^#([0-9a-f]{3})$/i.exec(mau);
+  const day = m ? `#${[...m[1]].map((c) => c + c).join("")}` : mau;
+  return /^#[0-9a-f]{6}$/i.test(day) ? day + alpha : day;
+}
+
 function dinhDang(kieu: KieuSo) {
   const so = (x: number, le = 0) => x.toLocaleString("vi-VN", { maximumFractionDigits: le });
   switch (kieu) {
@@ -106,7 +113,7 @@ export function BieuDoVangLs({
         s = chart.addSeries(HistogramSeries, { ...chung, color: mau });
         s.setData(data.map((p) => ({ ...p, color: d.mau ? mau : p.value >= 0 ? tang : giam })));
       } else if (d.kieu === "vung") {
-        s = chart.addSeries(AreaSeries, { ...chung, lineColor: mau, topColor: `${mau}55`, bottomColor: `${mau}05`, lineWidth: 2 });
+        s = chart.addSeries(AreaSeries, { ...chung, lineColor: mau, topColor: trongSuot(mau, "55"), bottomColor: trongSuot(mau, "05"), lineWidth: 2 });
         s.setData(data);
       } else {
         s = chart.addSeries(LineSeries, { ...chung, color: mau, lineWidth: 2, lineStyle: d.dut ? LineStyle.Dashed : LineStyle.Solid });

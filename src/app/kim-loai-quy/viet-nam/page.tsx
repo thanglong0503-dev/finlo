@@ -4,9 +4,10 @@ import { Suspense } from "react";
 import { BangMo, LuoiMo } from "@/components/KhungCho";
 import { DauTrang, LuoiSo, mauPt, ptVn, soVn, The } from "@/components/vang/KhoiVang";
 import { BieuDoVangLs, type DuongVang } from "@/components/vang/BieuDoVangLs";
-import { layBangVang, layViMo, type ChuoiViMo } from "@/lib/mofi";
-import { chuoi, NGUON_DAI_HAN, OZ_MOI_LUONG } from "@/lib/vang-dai-han";
+import { layBangVang, layViMo } from "@/lib/mofi";
+import { NGUON_DAI_HAN, OZ_MOI_LUONG } from "@/lib/vang-dai-han";
 import { SU_KIEN_VIET_NAM } from "@/lib/vang-kien-thuc";
+import { theoNam, vangVndThang } from "@/lib/vang-vnd";
 
 export const metadata: Metadata = {
   title: "Giá vàng ở Việt Nam: quy đổi VND, lạm phát, tỷ giá, chênh lệch SJC",
@@ -35,9 +36,6 @@ export default function TrangVangVietNam() {
   );
 }
 
-// Giá trị theo năm của một chuỗi năm: Map "1996" -> số
-const theoNam = (c: ChuoiViMo | null) => new Map((c?.ky ?? []).map((k, i) => [k.slice(0, 4), c!.gt[i]]).filter((x): x is [string, number] => x[1] != null));
-
 async function NoiDung() {
   await connection();
   const [vang, tyGiaNam, lamPhat, laiHuyDong, tyGiaVcb] = await Promise.all([
@@ -47,16 +45,8 @@ async function NoiDung() {
     layViMo("nh-lai-suat-huy-dong"),
     layViMo("tt-ty-gia-vcb-ban"),
   ]);
-  const tg = theoNam(tyGiaNam);
-  const namTyGiaCuoi = [...tg.keys()].sort().at(-1) ?? "2026";
-
-  // Giá vàng thế giới quy ra đồng/lượng mỗi tháng, dùng tỷ giá bình quân năm (năm chưa có tỷ giá thì dùng năm gần nhất)
-  // Bắt đầu từ 1991: trước đó tỷ giá chính thức đổi hàng chục lần trong vài năm (siêu lạm phát cuối thập niên 1980), quy đổi không có ý nghĩa
-  const vndThang = chuoi("vang", "1991-01").map((d) => {
-    const nam = d.time.slice(0, 4);
-    const tyGia = tg.get(nam) ?? tg.get(namTyGiaCuoi)!;
-    return { time: d.time, value: Math.round(d.value * tyGia * OZ_MOI_LUONG) };
-  });
+  // Giá vàng thế giới quy ra đồng/lượng mỗi tháng theo tỷ giá bình quân năm
+  const vndThang = vangVndThang(tyGiaNam);
   // Giá tháng 12 mỗi năm (năm hiện tại: tháng mới nhất)
   const cuoiNam = new Map<string, number>();
   for (const d of vndThang) cuoiNam.set(d.time.slice(0, 4), d.value);

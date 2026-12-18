@@ -5,6 +5,7 @@ import { BieuDoVang } from "@/components/BieuDoVang";
 import { BangMo, LuoiMo } from "@/components/KhungCho";
 import { usd, vnd } from "@/lib/dinh-dang";
 import Link from "next/link";
+import { GOC_VANG, TRANG_VANG } from "@/lib/trang-vang";
 import { BieuDoVangLs } from "@/components/vang/BieuDoVangLs";
 import { ptVn, thangVn } from "@/components/vang/KhoiVang";
 import { layBangVang, type ThuongHieuVang } from "@/lib/mofi";
@@ -110,14 +111,7 @@ async function NoiDung() {
       </section>
 
       <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {[
-          { href: "/kim-loai-quy/lich-su", ten: "Lịch sử & chu kỳ", mo: "Giá từ 1960, chu kỳ tăng giảm, đỉnh từng năm, sự kiện khiến vàng lập đỉnh" },
-          { href: "/kim-loai-quy/vi-mo", ten: "Vĩ mô", mo: "Lợi suất thực, đô la Mỹ, lãi suất Fed, lạm phát, tỷ lệ vàng/bạc, vàng/dầu" },
-          { href: "/kim-loai-quy/viet-nam", ten: "Vàng ở Việt Nam", mo: "Giá quy đổi ra đồng từ 1991, so với lạm phát, tiết kiệm, chênh lệch SJC" },
-          { href: "/kim-loai-quy/tich-san", ten: "Tích sản vàng", mo: "Mô phỏng mua đều mỗi tháng, giữ bao lâu thì ít lỗ, các đợt giảm sâu" },
-          { href: "/kim-loai-quy/khai-thac", ten: "Khai thác & cung cầu", mo: "Sản lượng, trữ lượng từng nước, cung cầu thế giới, chu kỳ mỏ" },
-          { href: "/kim-loai-quy/du-tru", ten: "Dự trữ các nước", mo: "Kho vàng từng quốc gia, ngân hàng trung ương mua ròng mỗi năm" },
-        ].map((x) => (
+        {TRANG_VANG.slice(1).map((t) => ({ href: GOC_VANG + t.duoi, ten: t.nhan, mo: t.mo })).map((x) => (
           <Link key={x.href} href={x.href} prefetch={false} className="rounded-2xl bg-nen-phu p-5 transition-colors hover:bg-nen-noi">
             <p className="font-semibold">{x.ten}</p>
             <p className="mt-1 text-[13px] text-chu-phu">{x.mo}</p>

@@ -259,3 +259,6 @@ export function dotSutGiam(soDot = 6, tu = "1971-01") {
 
 // Dữ liệu gọn cho công cụ tích sản phía trình duyệt
 export const duLieuTichSan = () => ({ thang: THANG, vang: duLieu.vang });
+
+// GDP bình quân đầu người Việt Nam theo giá hiện hành (đồng/năm), World Bank
+export const GDP_NGUOI_VN: { nam: number[]; gt: number[] } = duLieu.gdpNguoiVn;
