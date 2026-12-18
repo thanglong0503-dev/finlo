@@ -1,0 +1,41 @@
+# Lưu giá vàng trong nước mỗi ngày (cả thứ Bảy, Chủ nhật vì tiệm vàng vẫn mở) vào src/data/vang-trong-nuoc.json.
+# Mofi chỉ giữ khoảng 100 ngày nên Finlo tự tích luỹ. Lượt chạy sau trong ngày ghi đè giá của ngày đó, lượt tối là giá chốt.
+# Có thay đổi thì commit vào main, VibeHost tự triển khai lại. Chạy tay: tab Actions > Lưu giá vàng mỗi ngày > Run workflow.
+name: Lưu giá vàng mỗi ngày
+
+on:
+  # Phút lẻ vì GitHub hay trễ hoặc bỏ lịch đặt đúng giờ chẵn
+  schedule:
+    - cron: "19 4 * * *" # 11:19 giờ Việt Nam
+    - cron: "53 10 * * *" # 17:53, giá chốt ngày
+    - cron: "37 15 * * *" # 22:37, chạy bù
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/luu-gia-vang.mjs
+      - .github/workflows/luu-gia-vang.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: luu-gia-vang
+  cancel-in-progress: false
+
+jobs:
+  luu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/luu-gia-vang.mjs
+      - name: Commit nếu có thay đổi
+        run: |
+          git config user.name "finlo-bot"
+          git config user.email "finlo-bot@users.noreply.github.com"
+          git add src/data/vang-trong-nuoc.json
+          git diff --cached --quiet || (git commit -m "Lưu giá vàng trong nước" && git pull --rebase && git push)

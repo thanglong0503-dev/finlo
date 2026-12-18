@@ -5,6 +5,7 @@
 
 import { cacheLife } from "next/cache";
 import type { BangTho } from "@/lib/bang-dien";
+import khoVang from "@/data/vang-trong-nuoc.json";
 
 const BASE = "https://data.mofi.vn";
 
@@ -570,14 +571,26 @@ export async function layBangVang(): Promise<BangVang> {
       ghiChu: th.ghiChu,
     }));
 
+  // Lịch sử = kho Finlo tự lưu mỗi ngày (src/data/vang-trong-nuoc.json, dài dần theo thời gian) gộp với ~100 ngày của Mofi.
+  // Cùng một ngày thì lấy số của Mofi vì mới hơn bản đã build.
   const tenTheoMa = new Map(moi.thuongHieu.map((th) => [th.ma, th.ten]));
-  const duong = Object.entries(lichSu.gia)
-    .filter(([, sp]) => sp["mieng-luong"])
-    .map(([ma, sp]) => ({
-      ma,
-      ten: ma === "the-gioi" ? "Thế giới (quy đổi)" : (tenTheoMa.get(ma) ?? ma),
-      diem: sp["mieng-luong"].flatMap((v, i) => (v == null ? [] : [{ time: lichSu.ngay[i], value: v }])),
-    }));
+  const theoMa = new Map<string, Map<string, number>>();
+  const ghi = (ma: string, ngay: string, v: number | null | undefined) => {
+    if (v == null || !(v > 0)) return;
+    if (!theoMa.has(ma)) theoMa.set(ma, new Map());
+    theoMa.get(ma)!.set(ngay, v);
+  };
+  const kho = khoVang as { ngay: string[]; gia: Record<string, Record<string, { ban: (number | null)[] }>>; theGioi: { vndLuong: (number | null)[] } };
+  kho.ngay.forEach((ngay, i) => {
+    for (const [ma, sp] of Object.entries(kho.gia)) ghi(ma, ngay, sp["mieng-luong"]?.ban[i]);
+    ghi("the-gioi", ngay, kho.theGioi.vndLuong[i]);
+  });
+  for (const [ma, sp] of Object.entries(lichSu.gia)) sp["mieng-luong"]?.forEach((v, i) => ghi(ma, lichSu.ngay[i], v));
+  const duong = [...theoMa.entries()].map(([ma, m]) => ({
+    ma,
+    ten: ma === "the-gioi" ? "Thế giới (quy đổi)" : (tenTheoMa.get(ma) ?? ma),
+    diem: [...m.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([time, value]) => ({ time, value })),
+  }));
 
   return {
     capNhat: moi.keoLuc,
