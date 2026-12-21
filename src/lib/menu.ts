@@ -91,6 +91,7 @@ const CAY: Omit<NhomMenu, "trang">[] = [
           { href: "/kim-loai-quy/nhiet-ke", nhan: "Nhiệt kế cơn sốt vàng", moTa: "Thị trường vàng trong nước đang lạnh hay sốt, điểm mỗi ngày", tuKhoa: "nhiet ke con sot vang chenh lech sjc tam ly" },
           { href: "/kim-loai-quy/xac-suat", nhan: "Xác suất lời lỗ vàng", moTa: "Mua hôm nay, sau 1, 3, 5 năm có thể ra sao", tuKhoa: "xac suat vang non du bao lo lai giu bao lau" },
           { href: "/kim-loai-quy/gia-hop-ly", nhan: "Giá vàng hợp lý", moTa: "Mô hình định giá vàng theo lợi suất thực, USD, lạm phát", tuKhoa: "gia vang hop ly dinh gia mo hinh dat re" },
+          { href: "/kim-loai-quy/vang-giay", nhan: "Vàng giấy và vàng thật", moTa: "Tin 131:1 đúng hay sai, giá vàng có bị đè, so với năm 1980", tuKhoa: "vang giay vang vat ly 131 comex de nen gia thao tung 1980 gia tri thuc" },
           { href: "/kim-loai-quy/doi-song", nhan: "Vàng đo bằng lương", moTa: "Một lượng vàng bằng mấy tháng lương, thu nhập mua được mấy lượng", tuKhoa: "vang luong toi thieu luong co so thu nhap gdp" },
           { href: "/kim-loai-quy/lich-su", nhan: "Lịch sử giá vàng", moTa: "Từ 1960: chu kỳ tăng giảm, đỉnh từng năm, sự kiện làm vàng lập đỉnh", tuKhoa: "lich su gia vang chu ky dinh vang 1980 2011 chien tranh khung hoang" },
           { href: "/kim-loai-quy/vi-mo", nhan: "Vàng và vĩ mô", moTa: "Lãi suất thực, đô la Mỹ, Fed, lạm phát, vàng/bạc, vàng/dầu", tuKhoa: "vang vi mo lai suat thuc fed usd dxy lam phat ty le vang bac bach kim" },
