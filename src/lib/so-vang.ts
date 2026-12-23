@@ -25,7 +25,7 @@ export function locHopLe(x: unknown): LanMua[] {
   });
 }
 
-function doc(): LanMua[] {
+export function docSoVang(): LanMua[] {
   let chuoi: string | null = null;
   try {
     chuoi = localStorage.getItem(KHOA);
@@ -53,7 +53,7 @@ function dangKy(goiLai: () => void) {
 }
 
 export function useSoVang(): LanMua[] {
-  return useSyncExternalStore(dangKy, doc, () => RONG);
+  return useSyncExternalStore(dangKy, docSoVang, () => RONG);
 }
 
 // Trả về false khi trình duyệt không cho lưu (chế độ riêng tư, hết dung lượng)

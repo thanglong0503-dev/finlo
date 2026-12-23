@@ -85,6 +85,9 @@ async function DauTrang({ params }: { params: Promise<{ ma: string }> }) {
         </div>
         <div className="flex items-end gap-5">
           <NutTheoDoi ma={cp.ma} />
+          <Link href={`/canh-bao#ck-${cp.ma}`} prefetch={false} className="flex h-9 items-center rounded-full bg-nen-phu px-4 font-semibold hover:bg-nen-noi">
+            Báo giá
+          </Link>
           <div className="text-right">
             <div className={`text-3xl font-bold tabular-nums ${mauGia(cp)}`}>{giaNghin(cp.gia)}</div>
             <div className={`tabular-nums ${mauGia(cp)}`}>

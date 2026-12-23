@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import Link from "next/link";
+import { CanhGia } from "@/components/CanhGia";
 import { HoiFinlo } from "@/components/HoiFinlo";
 import { HieuUngCuon } from "@/components/ChuyenDong";
 import { GoiYCaiIos } from "@/components/HuongDanIos";
@@ -75,6 +76,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <HieuUngCuon />
         </Suspense>
         <GoiYCaiIos />
+        {/* So giá với các mức báo người dùng đặt, chạy ngầm ở mọi trang */}
+        <CanhGia />
         {/* Khung Hỏi Finlo ở góc phải dưới, đọc đường dẫn để ẩn ở trạm biểu đồ */}
         <Suspense fallback={null}>
           <HoiFinlo />

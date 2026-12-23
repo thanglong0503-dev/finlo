@@ -13,7 +13,7 @@ const RONG: string[] = [];
 let chuoiTruoc: string | null = null;
 let mangTruoc: string[] = RONG;
 
-function doc(): string[] {
+export function docTheoDoi(): string[] {
   let chuoi: string | null = null;
   try {
     chuoi = localStorage.getItem(KHOA);
@@ -43,16 +43,21 @@ function dangKy(goiLai: () => void) {
 }
 
 export function useTheoDoi(): string[] {
-  return useSyncExternalStore(dangKy, doc, () => RONG);
+  return useSyncExternalStore(dangKy, docTheoDoi, () => RONG);
+}
+
+// Trả về false khi trình duyệt không cho lưu
+export function ghiTheoDoi(ds: string[]) {
+  try {
+    localStorage.setItem(KHOA, JSON.stringify(ds));
+  } catch {
+    return false;
+  }
+  window.dispatchEvent(new Event(SU_KIEN));
+  return true;
 }
 
 export function batTatTheoDoi(ma: string) {
-  const ds = doc();
-  const moi = ds.includes(ma) ? ds.filter((x) => x !== ma) : [...ds, ma];
-  try {
-    localStorage.setItem(KHOA, JSON.stringify(moi));
-  } catch {
-    return;
-  }
-  window.dispatchEvent(new Event(SU_KIEN));
+  const ds = docTheoDoi();
+  ghiTheoDoi(ds.includes(ma) ? ds.filter((x) => x !== ma) : [...ds, ma]);
 }

@@ -3,7 +3,7 @@ import { DanhMucClient } from "@/components/DanhMucClient";
 
 export const metadata: Metadata = {
   title: "Danh mục cá nhân",
-  description: "Nhập mã, khối lượng và giá vốn để theo dõi lãi lỗ, tỷ trọng theo ngành. Dữ liệu chỉ lưu trên máy của bạn.",
+  description: "Nhập mã, khối lượng và giá vốn để theo dõi lãi lỗ, tỷ trọng theo ngành và đọc bản tin riêng cho các mã của bạn. Dữ liệu chỉ lưu trên máy của bạn.",
 };
 
 export default function TrangDanhMuc() {

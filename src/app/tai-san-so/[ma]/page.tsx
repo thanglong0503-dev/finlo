@@ -56,6 +56,9 @@ async function NoiDung({ params }: { params: Promise<{ ma: string }> }) {
             {thongTin.thiPhan.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}%
           </p>
         )}
+        <Link href={`/canh-bao#ts-${ma}`} prefetch={false} className="flex h-9 items-center self-center rounded-full bg-nen-phu px-4 font-semibold hover:bg-nen-noi">
+          Báo giá
+        </Link>
       </div>
       <GiaoDichTienSo ma={ma} tyGia={vang?.theGioi.tyGia ?? null} />
     </>

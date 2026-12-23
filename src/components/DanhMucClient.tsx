@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { BanTinDanhMuc } from "@/components/BanTinDanhMuc";
+import { ChuyenMay, NhanDuLieu } from "@/components/ChuyenMay";
 import { ghiDanhMuc, locHopLe, themMua, useDanhMuc } from "@/lib/danh-muc";
 import { giaNghin, mauTangGiam, phanTram, soNguyen, vnd } from "@/lib/dinh-dang";
 import { apDungGoi } from "@/lib/gia-truc-tiep-chung";
@@ -23,7 +25,7 @@ function TheSo({ nhan, so, phu, mau = "" }: { nhan: string; so: string; phu?: st
   return (
     <div className="rounded-2xl bg-nen-phu p-4">
       <p className="text-chu-phu">{nhan}</p>
-      <p className={`mt-1 text-[22px] font-bold tabular-nums ${mau}`}>{so}</p>
+      <p className={`mt-1 text-[17px] font-bold tabular-nums sm:text-[22px] ${mau}`}>{so}</p>
       {phu && <p className={`text-[12px] tabular-nums ${mau || "text-chu-phu"}`}>{phu}</p>}
     </div>
   );
@@ -175,6 +177,7 @@ export function DanhMucClient() {
 
   return (
     <div className="mt-6 space-y-6">
+      <NhanDuLieu />
       {ds.length > 0 && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <TheSo nhan="Giá trị hiện tại" so={duLieu ? tien(tongGiaTri) : "—"} phu={`${ds.length} mã`} />
@@ -227,7 +230,7 @@ export function DanhMucClient() {
       {ds.length === 0 ? (
         <p className="rounded-2xl border border-vien p-6 text-chu-phu">Danh mục đang trống. Nhập mã, khối lượng và giá vốn ở trên để bắt đầu.</p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-vien">
+        <div className="relative overflow-x-auto rounded-2xl border border-vien">
           <table className="w-full min-w-[820px] text-right">
             <thead className="text-[12px] text-chu-phu">
               <tr className="border-b border-vien">
@@ -280,6 +283,8 @@ export function DanhMucClient() {
         </div>
       )}
 
+      <BanTinDanhMuc />
+
       {nganh.length > 0 && (
         <section className="rounded-2xl bg-nen-phu p-4">
           <h2 className="font-semibold">Tỷ trọng theo ngành</h2>
@@ -312,8 +317,10 @@ export function DanhMucClient() {
         <input ref={tep} type="file" accept="application/json,.json" onChange={nhap} className="hidden" aria-label="Chọn tệp sao lưu danh mục" />
       </div>
 
+      <ChuyenMay />
+
       <p className="text-[12px] text-chu-phu">
-        Danh mục chỉ lưu trong trình duyệt trên máy này, Finlo không nhận được dữ liệu của bạn. Xoá dữ liệu trình duyệt hoặc đổi máy sẽ mất danh mục, nên hãy tải tệp sao lưu.
+        Danh mục chỉ lưu trong trình duyệt trên máy này. Để soạn bản tin, trình duyệt chỉ gửi tên mã, không gửi khối lượng hay giá vốn. Riêng khi bạn nhờ Hỏi Finlo chấm danh mục, số liệu được gửi đi để tính rồi bỏ, không lưu lại. Xoá dữ liệu trình duyệt sẽ mất danh mục, nên hãy tải tệp sao lưu.
         Lãi lỗ tính theo giá vốn bạn nhập, chưa gồm phí, thuế và cổ tức. Dữ liệu chỉ để tham khảo, không phải khuyến nghị đầu tư.
       </p>
     </div>

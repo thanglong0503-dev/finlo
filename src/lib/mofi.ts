@@ -1078,7 +1078,7 @@ async function layEpsChuanHoaLuu(ma: string): Promise<number | null> {
 
 // ---- Lịch thực hiện quyền theo mã (VSDC qua Mofi): dùng để biết các đợt thưởng, chia cổ phiếu ----
 
-export type QuyenCp = { ngayDKCC: string; loai: string; tyLe: { co: number; duoc: number } | null };
+export type QuyenCp = { ngayDKCC: string; loai: string; tyLe: { co: number; duoc: number } | null; tieuDe: string; tyLeChu: string | null };
 
 // Lỗi tạm thời không bị lưu (xem chi404); lượt này trả giá trị dự phòng như trước
 export function layQuyen(ma: string): Promise<QuyenCp[]> {
@@ -1088,6 +1088,6 @@ export function layQuyen(ma: string): Promise<QuyenCp[]> {
 async function layQuyenLuu(ma: string): Promise<QuyenCp[]> {
   "use cache: remote";
   cacheLife("hours");
-  const tho = await layJson<{ quyen?: QuyenCp[] }>(`su-kien-quyen/${encodeURIComponent(ma)}.json`).catch(chi404(null));
-  return (tho?.quyen ?? []).map((q) => ({ ngayDKCC: q.ngayDKCC, loai: q.loai, tyLe: q.tyLe ?? null }));
+  const tho = await layJson<{ quyen?: (Omit<QuyenCp, "tieuDe" | "tyLeChu"> & { tieuDe?: string; tyLeChu?: string | null })[] }>(`su-kien-quyen/${encodeURIComponent(ma)}.json`).catch(chi404(null));
+  return (tho?.quyen ?? []).map((q) => ({ ngayDKCC: q.ngayDKCC, loai: q.loai, tyLe: q.tyLe ?? null, tieuDe: q.tieuDe ?? "", tyLeChu: q.tyLeChu ?? null }));
 }

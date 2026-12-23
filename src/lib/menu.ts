@@ -47,6 +47,7 @@ const CAY: Omit<NhomMenu, "trang">[] = [
           { href: "/bang-gia", nhan: "Bảng giá", moTa: "1.525 mã, trần/sàn, khối ngoại, cập nhật mỗi phút", tuKhoa: "bang gia co phieu hose hnx" },
           { href: "/bang-gia/vn30", nhan: "Bảng giá VN30", moTa: "Bảng điện rổ VN30: 3 bước giá mua bán, khớp lệnh, nước ngoài, cập nhật mỗi phút", tuKhoa: "bang dien vn30 so lenh 3 buoc gia du mua du ban khop lenh room nuoc ngoai" },
           { href: "/danh-muc", nhan: "Danh mục cá nhân", moTa: "Nhập mã, giá vốn, khối lượng để xem lãi lỗ và tỷ trọng; lưu trên máy của bạn", tuKhoa: "danh muc ca nhan portfolio lai lo gia von ty trong" },
+          { href: "/canh-bao", nhan: "Báo giá", moTa: "Đặt mức giá cổ phiếu, vàng, tiền số; chạm tới thì trình duyệt báo", tuKhoa: "bao gia canh bao thong bao alert muc gia nhac gia dat gia" },
         ],
       },
       {
@@ -54,6 +55,7 @@ const CAY: Omit<NhomMenu, "trang">[] = [
         trang: [
           { href: "/bieu-do", nhan: "Biểu đồ kỹ thuật", moTa: "Chỉ báo kỹ thuật và chỉ báo riêng FL của Finlo", tuKhoa: "bieu do chart chi bao ky thuat" },
           { href: "/bieu-do/nhieu", nhan: "Nhiều biểu đồ", moTa: "Xem cùng lúc tới 6 mã cổ phiếu, tiền số", tuKhoa: "nhieu bieu do multi chart so sanh luoi" },
+          { href: "/so-sanh-kenh", nhan: "So sánh kênh đầu tư", moTa: "Vàng, VN-Index, tiết kiệm, USD, Bitcoin: cùng số tiền thì nay còn bao nhiêu", tuKhoa: "so sanh kenh dau tu vang chung khoan tiet kiem usd bitcoin lam phat nen dau tu gi kich ban ai" },
           { href: "/so-sanh", nhan: "So sánh mã", moTa: "Chồng tối đa 5 mã và chỉ số theo % thay đổi", tuKhoa: "so sanh nhieu ma hieu suat compare" },
         ],
       },

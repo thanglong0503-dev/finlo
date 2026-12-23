@@ -23,7 +23,7 @@ export function locHopLe(x: unknown): MucDanhMuc[] {
   });
 }
 
-function doc(): MucDanhMuc[] {
+export function docDanhMuc(): MucDanhMuc[] {
   let chuoi: string | null = null;
   try {
     chuoi = localStorage.getItem(KHOA);
@@ -51,7 +51,7 @@ function dangKy(goiLai: () => void) {
 }
 
 export function useDanhMuc(): MucDanhMuc[] {
-  return useSyncExternalStore(dangKy, doc, () => RONG);
+  return useSyncExternalStore(dangKy, docDanhMuc, () => RONG);
 }
 
 // Trả về false khi trình duyệt không cho lưu (chế độ riêng tư, hết dung lượng)
