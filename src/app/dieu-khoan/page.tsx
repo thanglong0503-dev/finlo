@@ -38,7 +38,7 @@ export default function TrangDieuKhoan() {
             (localStorage). Xoá dữ liệu trang web trong trình duyệt là xoá hết các lựa chọn này.
           </li>
           <li>Finlo không dùng cookie quảng cáo hay theo dõi bạn sang trang web khác.</li>
-          <li>Máy chủ lưu trữ (Vercel) có thể ghi nhật ký kỹ thuật như địa chỉ IP và thời điểm truy cập để vận hành và chống lạm dụng.</li>
+          <li>Máy chủ lưu trữ (Vibe Host của Mắt Bão) có thể ghi nhật ký kỹ thuật như địa chỉ IP và thời điểm truy cập để vận hành và chống lạm dụng.</li>
         </ul>
       </Muc>
 

@@ -100,7 +100,8 @@ export function TramGiaoDich({ nguonDau, maDau, logo = {} }: { nguonDau: Nguon; 
     <div className="grid border-b border-vien lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-rows-[calc(100dvh-60px)_640px] xl:grid-cols-[minmax(0,1fr)_300px_300px] xl:grid-rows-[calc(100dvh-60px)]">
       <section className="flex min-h-0 min-w-0 flex-col lg:overflow-y-auto lg:border-r lg:border-vien">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-vien px-3 py-2.5">
-          <h1 className="text-lg font-bold">
+          {/* Điện thoại: tên một dòng riêng, dài thì cắt, để biểu đồ không bị đẩy xuống khi tên công ty tải xong */}
+          <h1 className="w-full truncate text-lg font-bold sm:w-auto">
             {nguon === "ts" ? `${ma}/USDT` : ma}{" "}
             <span className="text-[12px] font-normal text-chu-phu">
               {nguon === "ts" ? (ts?.ten ?? "Tài sản số") : (cp?.ten ?? (bangGia ? loaiKhac(ma) : "Cổ phiếu"))}

@@ -1,5 +1,7 @@
 # Quét FL Bắt đáy, Quét tín hiệu, Dòng tiền khối ngoại và Bản tin cuối phiên mỗi ngày làm việc lúc 18h giờ Việt Nam, sau khi có dữ liệu cuối phiên.
-# Có thay đổi thì commit vào main, Vercel tự triển khai lại. Chạy tay: tab Actions > Quét mỗi ngày > Run workflow.
+# Có thay đổi thì đẩy vào nhánh du-lieu, web đang chạy tự lấy về (không phải dựng lại web).
+# Web cũng tự quét ngay sau phiên (src/lib/quet-dung-gio.ts); lịch này là bản lưu lâu dài và dự phòng.
+# Chạy tay: tab Actions > Quét mỗi ngày > Run workflow.
 name: Quét mỗi ngày
 
 on:
@@ -38,10 +40,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: bash scripts/kho-du-lieu.sh lay ban-tin bat-day dong-tien-ngoai quet-tin-hieu
       - run: npx --yes tsx@4.19.2 --tsconfig scripts/tsconfig.quet.json scripts/quet-ngay.ts
-      - name: Commit nếu có thay đổi
-        run: |
-          git config user.name "finlo-bot"
-          git config user.email "finlo-bot@users.noreply.github.com"
-          git add src/data/bat-day.json src/data/quet-tin-hieu.json src/data/dong-tien-ngoai.json src/data/ban-tin.json
-          git diff --cached --quiet || (git commit -m "Cập nhật quét mỗi ngày" && git pull --rebase && git push)
+      - name: Đẩy lên nhánh du-lieu nếu có thay đổi
+        run: bash scripts/kho-du-lieu.sh day "Cập nhật quét mỗi ngày" ban-tin bat-day dong-tien-ngoai quet-tin-hieu

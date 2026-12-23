@@ -8,6 +8,7 @@ import { BangMo, LuoiMo } from "@/components/KhungCho";
 import { giaUsd, mauTangGiam, phanTram, usdGon, vnd } from "@/lib/dinh-dang";
 import { layBangTienSo, layBangVang, layTienSo } from "@/lib/mofi";
 import { layMuaAltcoin, layTamLy, layThiTruongTienSo } from "@/lib/tien-so";
+import { TheMuaAltcoin } from "@/components/TheMuaAltcoin";
 import { TongQuanTienSo } from "@/components/TongQuanTienSo";
 
 export const metadata: Metadata = { title: "Tài sản số" };
@@ -51,8 +52,16 @@ async function TongQuan() {
   await connection();
   const [tt, tamLy] = await Promise.all([layThiTruongTienSo(), layTamLy()]);
   if (!tt) return null;
-  const altcoin = await layMuaAltcoin(tt.coin.map((c) => c.ma)).catch(() => null);
-  return <TongQuanTienSo tt={tt} tamLy={tamLy} altcoin={altcoin} />;
+  const theAltcoin = (
+    <Suspense fallback={<TheMuaAltcoin altcoin={null} dangTai />}>
+      <MuaAltcoin dsMa={tt.coin.map((c) => c.ma)} />
+    </Suspense>
+  );
+  return <TongQuanTienSo tt={tt} tamLy={tamLy} theAltcoin={theAltcoin} />;
+}
+
+async function MuaAltcoin({ dsMa }: { dsMa: string[] }) {
+  return <TheMuaAltcoin altcoin={await layMuaAltcoin(dsMa).catch(() => null)} />;
 }
 
 async function NoiDung() {

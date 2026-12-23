@@ -1,6 +1,6 @@
 # Lưu giá vàng trong nước mỗi ngày (cả thứ Bảy, Chủ nhật vì tiệm vàng vẫn mở) vào src/data/vang-trong-nuoc.json.
 # Mofi chỉ giữ khoảng 100 ngày nên Finlo tự tích luỹ. Lượt chạy sau trong ngày ghi đè giá của ngày đó, lượt tối là giá chốt.
-# Có thay đổi thì commit vào main, VibeHost tự triển khai lại. Chạy tay: tab Actions > Lưu giá vàng mỗi ngày > Run workflow.
+# Có thay đổi thì đẩy vào nhánh du-lieu, web đang chạy tự lấy về (không phải dựng lại web). Chạy tay: tab Actions > Lưu giá vàng mỗi ngày > Run workflow.
 name: Lưu giá vàng mỗi ngày
 
 on:
@@ -32,10 +32,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: bash scripts/kho-du-lieu.sh lay vang-trong-nuoc
       - run: node scripts/luu-gia-vang.mjs
-      - name: Commit nếu có thay đổi
-        run: |
-          git config user.name "finlo-bot"
-          git config user.email "finlo-bot@users.noreply.github.com"
-          git add src/data/vang-trong-nuoc.json
-          git diff --cached --quiet || (git commit -m "Lưu giá vàng trong nước" && git pull --rebase && git push)
+      - name: Đẩy lên nhánh du-lieu nếu có thay đổi
+        run: bash scripts/kho-du-lieu.sh day "Lưu giá vàng trong nước" vang-trong-nuoc

@@ -16,7 +16,8 @@ export default function TrangBieuDo({ searchParams }: PageProps<"/bieu-do">) {
     <Suspense
       fallback={
         <div className="grid lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_300px_300px]">
-          <KhoiMo className="m-3 h-[600px]" />
+          {/* Điện thoại: khung chờ cao hơn màn hình như trang thật, để chân trang không hiện ra rồi bị đẩy đi */}
+          <KhoiMo className="m-3 h-[1100px] lg:h-[600px]" />
           <KhoiMo className="m-3 hidden h-[600px] lg:block" />
           <KhoiMo className="m-3 hidden h-[600px] xl:block" />
         </div>

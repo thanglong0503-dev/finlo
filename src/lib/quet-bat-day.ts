@@ -41,7 +41,8 @@ export type DongBatDay = {
 
 export type TinBan = { ma: string; ten: string; lyDo: LyDoThoat; ngay: number; giaMua: number; giaBan: number | null; lai: number | null; daXay: boolean };
 
-export async function quetBatDay() {
+// lo, nghi: số mã mỗi lượt và thời gian nghỉ (ms) giữa hai lượt; máy chủ web quét chậm để không giành CPU với người xem
+export async function quetBatDay({ lo = 16, nghi = 0 } = {}) {
   const [bang, tc, soCP] = await Promise.all([layBangGia(), layTaiChinhToanThiTruong().catch(() => null), laySoCoPhieu().catch(() => null)]);
   const ung = [...bang.coPhieu]
     .filter((c) => c.ma.length === 3 && c.gia > 0)
@@ -54,9 +55,10 @@ export async function quetBatDay() {
   let ngay = 0;
 
   // Tải theo lô để không dồn hàng trăm kết nối cùng lúc tới Mofi
-  for (let i = 0; i < ung.length; i += 16) {
+  for (let i = 0; i < ung.length; i += lo) {
+    if (nghi && i) await new Promise((r) => setTimeout(r, nghi));
     await Promise.all(
-      ung.slice(i, i + 16).map(async (cp) => {
+      ung.slice(i, i + lo).map(async (cp) => {
         const tho = await layNenKhongCache(cp.ma).catch(() => null);
         if (!tho?.length) return;
         const nen = ghepNenPhien(tho, bang.phien?.ngay, { gia: cp.gia, kl: cp.khoiLuong });

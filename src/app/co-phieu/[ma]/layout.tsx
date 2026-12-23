@@ -7,7 +7,7 @@ import { NutTheoDoi } from "@/components/NutTheoDoi";
 import { TabMa, TabMaCho } from "@/components/TabMa";
 import { TimMa } from "@/components/TimMa";
 import { giaNghin, mauGia, phanTram, thayDoi } from "@/lib/dinh-dang";
-import { layBangGia, layLogo, layNganh } from "@/lib/mofi";
+import { layMaTomTat } from "@/lib/trang-ma";
 import { LogoMa } from "@/components/LogoMa";
 
 // Khung chung cho mọi tab của một mã: tên, giá, nút theo dõi và thanh tab.
@@ -44,12 +44,9 @@ function DauTrangCho() {
 
 async function DauTrang({ params }: { params: Promise<{ ma: string }> }) {
   const ma = (await params).ma.toUpperCase();
-  const [bangGia, nganh, logo] = await Promise.all([layBangGia(), layNganh().catch(() => null), layLogo().catch(() => ({}) as Record<string, string>)]);
-  const cp = bangGia.coPhieu.find((c) => c.ma === ma);
-  if (!cp) notFound();
-  // Ngành theo phân loại của Mofi (đầy đủ hơn nhãn ngành của Sở)
-  const khoaNganh = nganh?.maNganh[ma];
-  const tenNganh = khoaNganh ? nganh?.ten[khoaNganh] : cp.nganh;
+  const d = await layMaTomTat(ma);
+  if (!d) notFound();
+  const { cp, khoaNganh, tenNganh } = d;
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-6">
@@ -81,7 +78,7 @@ async function DauTrang({ params }: { params: Promise<{ ma: string }> }) {
             )}
           </p>
           <h1 className="mt-1 flex items-center gap-3 text-3xl font-bold tracking-[-0.03em]">
-            <LogoMa ma={cp.ma} url={logo[cp.ma]} co={40} />
+            <LogoMa ma={cp.ma} url={d.logo} co={40} />
             {cp.ma}
           </h1>
           <p className="mt-1 text-[15px] text-chu-phu">{cp.ten}</p>
@@ -94,7 +91,7 @@ async function DauTrang({ params }: { params: Promise<{ ma: string }> }) {
               {thayDoi(cp.thayDoi / 1000)} ({phanTram(cp.phanTram)})
             </div>
             <div className="mt-1 text-[12px]">
-              <NhanPhien phien={bangGia.phien} />
+              <NhanPhien phien={d.phien} />
             </div>
           </div>
         </div>

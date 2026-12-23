@@ -37,6 +37,9 @@ async function taiPhien(ngay: string): Promise<Phien | null> {
   return null;
 }
 
+// Mofi đã có ảnh chụp chốt của phiên này chưa
+export const coAnhChotPhien = async (ngay: string) => !!(await taiFile<BangTho>(`bang/${ngay}/1530.json`));
+
 async function taiCacPhien(): Promise<Phien[]> {
   const ds: Phien[] = [];
   let giay = Math.floor(Date.now() / 1000);

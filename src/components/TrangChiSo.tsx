@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { BieuDoNen } from "@/components/BieuDoNen";
 import { BieuDoSo } from "@/components/BieuDoSo";
 import { diem, khoiLuong, mauTangGiam, phanTram, thayDoi } from "@/lib/dinh-dang";
+import { nenChoBieuDo, thuaDan } from "@/lib/nen-gan-day";
 import { layChiSo, layNenChiSo, layPeThiTruong, type Nen } from "@/lib/mofi";
 
 const NGAY = 86400;
@@ -89,7 +90,7 @@ export async function TrangChiSo({ ma }: { ma: string }) {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_280px]">
         <div className="border border-vien p-4 rounded-2xl overflow-hidden">
-          <BieuDoNen nen={nen} />
+          <BieuDoNen {...nenChoBieuDo(nen, `/api/nen-chi-so/${ma}?day-du=1`)} />
         </div>
         <div className="border border-vien rounded-2xl overflow-hidden">
           <h2 className="flex items-center gap-2 border-b border-vien px-4 py-2.5 font-semibold">
@@ -148,7 +149,7 @@ export async function TrangChiSo({ ma }: { ma: string }) {
         <div className="mt-4 border border-vien p-4 rounded-2xl overflow-hidden">
           <BieuDoSo
             donVi="lan"
-            duong={[{ ten: "P/E trung vị", diem: pe.ngay.map((n, i) => ({ time: n, value: pe.pe[i] })) }]}
+            duong={[{ ten: "P/E trung vị", diem: thuaDan(pe.ngay.map((n, i) => ({ time: n, value: pe.pe[i] }))) }]}
           />
         </div>
         <p className="mt-2 text-[11px] text-chu-phu">

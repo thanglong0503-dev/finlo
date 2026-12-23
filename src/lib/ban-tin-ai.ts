@@ -1,16 +1,17 @@
 // AI tóm tắt bản tin cuối phiên: mỗi phiên chỉ gọi Gemini một lần rồi lưu đệm, ai đọc cũng dùng chung.
 import { cacheLife } from "next/cache";
 import duLieu from "@/data/ban-tin.json";
-import type { KetQuaBanTin } from "@/lib/cuoi-phien";
 import { coGemini, goiGemini } from "@/lib/gemini";
+import { docKho } from "@/lib/kho-ngay";
 
-const { ds } = duLieu as unknown as KetQuaBanTin;
+const dsBanTin = () => docKho("ban-tin", duLieu).ds;
 const ty = (dong: number) => `${Math.round(dong / 1e9).toLocaleString("vi-VN")} tỷ`;
 const pt = (x: number) => `${x > 0 ? "+" : ""}${x.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}%`;
 
-export const banTinMoiNhat = () => ds[0] ?? null;
+export const banTinMoiNhat = () => dsBanTin()[0] ?? null;
 
 function duLieuPhien(ngay: string) {
+  const ds = dsBanTin();
   const b = ds.find((x) => x.ngay === ngay);
   if (!b) return null;
   const truoc = ds[ds.indexOf(b) + 1];

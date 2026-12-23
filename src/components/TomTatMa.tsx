@@ -2,7 +2,8 @@ import Link from "next/link";
 import { mauKetLuan } from "@/components/KyThuat";
 import { soNguyen, tyDong } from "@/lib/dinh-dang";
 import { phanTichKyThuat } from "@/lib/ky-thuat";
-import { layHoSoDoanhNghiep, layNoiBo, layTaiChinhToanThiTruong, type Nen } from "@/lib/mofi";
+import { layHoSoDoanhNghiep, layNoiBo, type Nen } from "@/lib/mofi";
+import { layLnstMa } from "@/lib/trang-ma";
 
 const so2 = (x: number) => x.toLocaleString("vi-VN", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
 
@@ -20,14 +21,13 @@ export async function TomTat({
   peNganh: number | null;
   tenNganh: string | null;
 }) {
-  const [tc, noiBo, hoSo] = await Promise.all([
-    layTaiChinhToanThiTruong().catch(() => null),
+  const [lnst, noiBo, hoSo] = await Promise.all([
+    layLnstMa(ma).catch(() => null),
     layNoiBo(ma),
     layHoSoDoanhNghiep(ma),
   ]);
   const kt = nen.length >= 30 ? phanTichKyThuat(nen) : null;
 
-  const lnst = tc?.[ma]?.lnst ?? null;
   const pe = vonHoa != null && lnst != null && lnst > 0 ? vonHoa / (lnst * 1e6) : null;
 
   // Nội bộ 12 tháng tính đến lần cập nhật dữ liệu: chỉ tính giao dịch đã thực hiện xong

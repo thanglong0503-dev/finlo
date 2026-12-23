@@ -14,7 +14,7 @@ import { layBangGia, layBaoCao, layChiSo } from "@/lib/mofi";
 import { coGemini, goiGemini } from "@/lib/gemini";
 import { layBaoChi, timTinTheoTuKhoa } from "@/lib/bao-chi";
 import { layTin } from "@/lib/mofi";
-import { BAO_CAO, nhomCua, type BaoCaoKN } from "@/lib/khuyen-nghi";
+import { baoCaoKN, nhomCua, type BaoCaoKN } from "@/lib/khuyen-nghi";
 import type { TinHoi } from "@/lib/hoi-finlo-kieu";
 
 const fr = finRatingTho as unknown as KetQuaFinRating;
@@ -498,7 +498,7 @@ async function traTin(ma: string[], tuKhoa: string[], th?: TongHop): Promise<Ket
 function khuyenNghiHoi(th: TongHop, ma: string[]): { traLoi: TraLoi; duLieu: string } {
   const theoMa = new Map(th.ds.map((d) => [d.ma, d]));
   const giaNay = (m: string) => theoMa.get(m)?.gia ?? th.ngoaiDs.find((d) => d.ma === m)?.gia ?? null;
-  const ds = (ma.length ? BAO_CAO.filter((b) => ma.includes(b.ma) && nhomCua(b)) : BAO_CAO.filter((b) => nhomCua(b) === "mua"))
+  const ds = (ma.length ? baoCaoKN().filter((b) => ma.includes(b.ma) && nhomCua(b)) : baoCaoKN().filter((b) => nhomCua(b) === "mua"))
     .slice()
     .sort((a, b) => b.ngay.localeCompare(a.ngay))
     .slice(0, ma.length ? 8 : 10);

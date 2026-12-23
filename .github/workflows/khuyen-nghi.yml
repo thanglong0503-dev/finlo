@@ -1,5 +1,5 @@
 # Cập nhật báo cáo khuyến nghị của CTCK và chấm lại kết quả theo giá mới, mỗi ngày làm việc lúc 19h giờ Việt Nam.
-# Có thay đổi thì commit vào main, Vercel tự triển khai lại. Chạy tay: tab Actions > Khuyến nghị CTCK > Run workflow.
+# Có thay đổi thì đẩy vào nhánh du-lieu, web đang chạy tự lấy về (không phải dựng lại web). Chạy tay: tab Actions > Khuyến nghị CTCK > Run workflow.
 name: Khuyến nghị CTCK
 
 on:
@@ -31,10 +31,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: bash scripts/kho-du-lieu.sh lay khuyen-nghi
       - run: node scripts/khuyen-nghi.mjs
-      - name: Commit nếu có thay đổi
-        run: |
-          git config user.name "finlo-bot"
-          git config user.email "finlo-bot@users.noreply.github.com"
-          git add src/data/khuyen-nghi.json
-          git diff --cached --quiet || (git commit -m "Cập nhật khuyến nghị CTCK" && git pull --rebase && git push)
+      - name: Đẩy lên nhánh du-lieu nếu có thay đổi
+        run: bash scripts/kho-du-lieu.sh day "Cập nhật khuyến nghị CTCK" khuyen-nghi

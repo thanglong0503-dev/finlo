@@ -9,18 +9,25 @@ import dongTienTho from "@/data/dong-tien-ngoai.json";
 import finRatingTho from "@/data/fin-rating.json";
 import tinHieuTho from "@/data/quet-tin-hieu.json";
 import { KET_LUAN, type MaKetLuan } from "@/lib/bat-day";
-import type { DongTienMa } from "@/lib/cuoi-phien";
 import { type ChiTietFinRating, type DongRating, type KetQuaFinRating } from "@/lib/fin-rating";
-import { BAO_CAO, nhomCua } from "@/lib/khuyen-nghi";
-import type { DongBatDay } from "@/lib/quet-bat-day";
-import { LOAI, type DongQuet } from "@/lib/quet-tin-hieu";
+import { docKho, nhoTheo } from "@/lib/kho-ngay";
+import { baoCaoKN, nhomCua } from "@/lib/khuyen-nghi";
+import { LOAI } from "@/lib/quet-tin-hieu";
 
 const fr = finRatingTho as unknown as KetQuaFinRating;
 const chiTiet = chiTietTho as unknown as ChiTietFinRating;
-const batDay = new Map((batDayTho as unknown as { ds: DongBatDay[] }).ds.map((d) => [d.ma, d]));
-const tinHieu = new Map((tinHieuTho as unknown as { ds: DongQuet[] }).ds.map((d) => [d.ma, d]));
-const dongTien = dongTienTho as unknown as { ngay: string; ma: DongTienMa[] };
-const ngoai = new Map(dongTien.ma.map((d) => [d.ma, d]));
+// Ba nguồn đổi mỗi ngày: lấy bản mới nhất trong kho lúc tính
+const theoMa = <T extends { ma: string }>(ds: T[]) => new Map(ds.map((d) => [d.ma, d]));
+const [mapBatDay, mapTinHieu, mapNgoai] = [nhoTheo(theoMa<ReturnType<typeof dsBatDay>[number]>), nhoTheo(theoMa<ReturnType<typeof dsTinHieu>[number]>), nhoTheo(theoMa<ReturnType<typeof dongTien>["ma"][number]>)];
+function dsBatDay() {
+  return docKho("bat-day", batDayTho).ds;
+}
+function dsTinHieu() {
+  return docKho("quet-tin-hieu", tinHieuTho).ds;
+}
+function dongTien() {
+  return docKho("dong-tien-ngoai", dongTienTho);
+}
 
 const CHENH_TIN_DUOC = 80; // % chênh giữa giá trị (mô hình hoặc mục tiêu CTCK) và giá còn đáng tin
 
@@ -51,7 +58,7 @@ const ty = (trieu: number) => `${so(Math.abs(trieu) / 1000, 0)} tỷ`;
 function ctck(ma: string, moc: string) {
   const tu = new Date(Date.parse(moc) - 180 * 86400_000).toISOString().slice(0, 10);
   const daCo = new Set<string>();
-  const ds = BAO_CAO.filter((b) => b.ma === ma && b.ngay >= tu && b.ngay <= moc && b.gia)
+  const ds = baoCaoKN().filter((b) => b.ma === ma && b.ngay >= tu && b.ngay <= moc && b.gia)
     .sort((a, b) => b.ngay.localeCompare(a.ngay))
     .filter((b) => (daCo.has(b.ctck) ? false : (daCo.add(b.ctck), true)));
   const dem = { mua: 0, giu: 0, ban: 0 };
@@ -124,7 +131,7 @@ function danhGia(d: DongRating, giaNay: number, moc: string): MaKetLuanFinlo {
     });
 
   // 5. FL Bắt đáy
-  const bd = batDay.get(d.ma);
+  const bd = mapBatDay(dsBatDay()).get(d.ma);
   let batDayTot = false;
   if (bd && KET_LUAN[bd.ketLuan as MaKetLuan]?.vungRe) {
     const k = bd.ketLuan as MaKetLuan;
@@ -133,7 +140,7 @@ function danhGia(d: DongRating, giaNay: number, moc: string): MaKetLuanFinlo {
   } else if (bd?.ketLuan === "dang-lo") nd.push({ nguon: "FL Bắt đáy", huong: "xau", cau: KET_LUAN["dang-lo"].nhan, href: `/bat-day/${d.ma}` });
 
   // 6. Tín hiệu kỹ thuật phiên gần nhất
-  const th = tinHieu.get(d.ma);
+  const th = mapTinHieu(dsTinHieu()).get(d.ma);
   let tinTang = 0;
   if (th) {
     const ds = Object.keys(th.chiTiet).map((k) => LOAI.find((l) => l.k === k)).filter((l): l is (typeof LOAI)[number] => !!l);
@@ -142,7 +149,7 @@ function danhGia(d: DongRating, giaNay: number, moc: string): MaKetLuanFinlo {
   }
 
   // 7. Khối ngoại 10 phiên
-  const ng = ngoai.get(d.ma);
+  const ng = mapNgoai(dongTien().ma).get(d.ma);
   let ngoaiTot = false;
   if (ng) {
     const r10 = ng.rong.slice(-10).reduce((s, x) => s + x, 0);
@@ -219,12 +226,12 @@ export const DIEU_KIEN_DAU_CO = [
 
 // Chấm toàn bộ mã đã có Fin Rating theo giá mới (dùng cho trang Kết luận và khung Hỏi Finlo)
 export function chamTatCa(giaMoi: Map<string, number>) {
-  const moc = dongTien.ngay;
+  const moc = dongTien().ngay;
   return fr.ds.map((d) => ({ d, k: danhGia(d, giaMoi.get(d.ma) ?? d.gia, moc) }));
 }
 
 export function ketLuanFinlo(giaMoi: Map<string, number>, soMa = 10) {
-  const moc = dongTien.ngay;
+  const moc = dongTien().ngay;
   const ds = chamTatCa(giaMoi);
 
   const tichSan = ds

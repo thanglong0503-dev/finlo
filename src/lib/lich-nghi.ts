@@ -57,6 +57,14 @@ export function ngayGiaoDichKe(ymd: string) {
   return ymd;
 }
 
+// Ngày giao dịch, từ trước giờ mở cửa tới khi có ảnh chụp chốt phiên: giá còn đổi, quét lúc này sẽ ra tín hiệu nửa chừng
+export function phienChuaChot(ms = Date.now()) {
+  const giay = Math.floor(ms / 1000);
+  const phut = Math.floor(((giay + 7 * 3600) % 86400) / 60);
+  return laNgayGiaoDich(ngayVN(giay)) && phut >= 8 * 60 + 45 && phut < PHUT_CHOT;
+}
+export const PHUT_CHOT = 15 * 60 + 36; // ảnh chụp chốt phiên của Mofi là 15:30
+
 // Đang trong khung giờ có dữ liệu phiên mới (09:00–15:00, có biên vài phút để lấy ảnh chụp cuối)
 export function dangTrongGioGiaoDich(ms = Date.now()) {
   const giay = Math.floor(ms / 1000);

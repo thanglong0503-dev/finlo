@@ -1,9 +1,8 @@
 // Nhiệt kế cơn sốt vàng Việt Nam: gộp các dấu hiệu người mua trong nước đang đổ xô vào vàng thành điểm 0 – 100.
 import khoVang from "@/data/vang-trong-nuoc.json";
+import { docKho } from "@/lib/kho-ngay";
 import type { BangVang } from "@/lib/mofi";
 import duLieu from "@/data/vang-dai-han.json";
-
-type Kho = { ngay: string[]; gia: Record<string, Record<string, { mua: (number | null)[]; ban: (number | null)[] }>> };
 
 // Đổi một số đo ra điểm 0 – 100 theo hai mốc: tai0 cho 0 điểm, tai100 cho 100 điểm
 const diem = (x: number, tai0: number, tai100: number) => Math.max(0, Math.min(100, ((x - tai0) / (tai100 - tai0)) * 100));
@@ -64,7 +63,7 @@ function nongTheGioi(): Map<string, number> {
 
 // Chênh lệch mua – bán vàng miếng (%) theo ngày, trung bình các thương hiệu có đủ hai giá
 function muaBanTheoNgay(): Map<string, number> {
-  const kho = khoVang as Kho;
+  const kho = docKho("vang-trong-nuoc", khoVang);
   const out = new Map<string, number>();
   kho.ngay.forEach((n, i) => {
     const ds: number[] = [];

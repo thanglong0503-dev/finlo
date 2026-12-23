@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { DuongNho } from "@/components/DuongNho";
-import type { CoinThiTruong, MuaAltcoin, TamLy, ThiTruongTienSo } from "@/lib/tien-so";
+import type { CoinThiTruong, TamLy, ThiTruongTienSo } from "@/lib/tien-so";
 
 type Ky = "p24" | "p7" | "p30";
 const KY: { ma: Ky; ten: string; thang: number }[] = [
@@ -88,7 +88,7 @@ function DongCoin({ c, ky }: { c: CoinThiTruong; ky: Ky }) {
   );
 }
 
-export function TongQuanTienSo({ tt, tamLy, altcoin }: { tt: ThiTruongTienSo; tamLy: TamLy | null; altcoin: MuaAltcoin | null }) {
+export function TongQuanTienSo({ tt, tamLy, theAltcoin }: { tt: ThiTruongTienSo; tamLy: TamLy | null; theAltcoin: React.ReactNode }) {
   const [ky, setKy] = useState<Ky>("p24");
   const thang = KY.find((k) => k.ma === ky)!.thang;
 
@@ -108,13 +108,6 @@ export function TongQuanTienSo({ tt, tamLy, altcoin }: { tt: ThiTruongTienSo; ta
   const giamManh = [...coKy].sort((a, b) => a[ky]! - b[ky]!).slice(0, 8);
   const soTang = tt.coin.filter((c) => (c.p24 ?? 0) > 0).length;
 
-  const muaAlt = altcoin
-    ? altcoin.diem >= 75
-      ? { ten: "Mùa altcoin", mau: "text-tang" }
-      : altcoin.diem <= 25
-        ? { ten: "Mùa Bitcoin", mau: "text-dung" }
-        : { ten: "Trung tính", mau: "text-chu" }
-    : null;
   const mauTamLy = tamLy ? (tamLy.hienTai < 25 ? "text-giam" : tamLy.hienTai < 45 ? "text-giam" : tamLy.hienTai <= 55 ? "text-dung" : "text-tang") : "";
 
   return (
@@ -150,30 +143,10 @@ export function TongQuanTienSo({ tt, tamLy, altcoin }: { tt: ThiTruongTienSo; ta
             <span className="text-chu-phu">Đồng ổn định {tt.tyTrong.onDinh.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%</span>
           </p>
         </div>
-        <div className="rounded-2xl bg-nen-phu p-4">
-          <p className="text-chu-phu" title="Phần trăm trong top 50 altcoin tăng giá 90 ngày tốt hơn Bitcoin">
-            Chỉ số mùa altcoin
-          </p>
-          {altcoin && muaAlt ? (
-            <>
-              <p className="mt-1 text-[22px] font-bold tabular-nums">
-                {altcoin.diem}
-                <span className="text-[14px] text-chu-phu">/100</span> <span className={`text-[15px] ${muaAlt.mau}`}>{muaAlt.ten}</span>
-              </p>
-              <div className="relative mt-2 h-2 rounded-full bg-gradient-to-r from-[#f7931a] via-vien to-tang">
-                <span className="absolute -top-1 h-4 w-1 -translate-x-1/2 rounded-full bg-chu" style={{ left: `${altcoin.diem}%` }} />
-              </div>
-              <p className="mt-1.5 text-[11px] text-chu-phu tabular-nums">
-                {altcoin.soVuot}/{altcoin.soXet} altcoin chạy hơn BTC 90 ngày (BTC {pt(altcoin.btc90)})
-              </p>
-            </>
-          ) : (
-            <p className="mt-1 text-chu-phu">Chưa đủ dữ liệu</p>
-          )}
-        </div>
+        {theAltcoin}
       </div>
 
-      <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)]">
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)]">
         <div className="rounded-2xl bg-nen-phu p-4">
           <p className="text-chu-phu">Chỉ số Sợ hãi & Tham lam</p>
           {tamLy ? (

@@ -9,8 +9,9 @@ import duLieu from "@/data/bat-day.json";
 import { KET_LUAN, type MaKetLuan } from "@/lib/bat-day";
 import { sma } from "@/lib/chi-bao";
 import { diem, giaNghin, mauTangGiam, phanTram } from "@/lib/dinh-dang";
+import { docKho } from "@/lib/kho-ngay";
 import { layNenChiSo } from "@/lib/mofi";
-import type { KetQuaBatDay, TinBan } from "@/lib/quet-bat-day";
+import type { TinBan } from "@/lib/quet-bat-day";
 
 export const metadata: Metadata = {
   title: "FL Bắt đáy",
@@ -86,7 +87,7 @@ async function BoiCanh() {
 async function NoiDung({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await connection();
   const sp = await searchParams;
-  const kq = duLieu as unknown as KetQuaBatDay;
+  const kq = docKho("bat-day", duLieu);
 
   const vungRe = kq.ds.filter((d) => KET_LUAN[d.ketLuan].vungRe);
   const chon = NHOM.find((n) => n.k === sp.nhom)?.k ?? null;

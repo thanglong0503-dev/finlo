@@ -1,4 +1,5 @@
 import duLieu from "@/data/khuyen-nghi.json";
+import { docKho } from "@/lib/kho-ngay";
 
 // Báo cáo khuyến nghị của các công ty chứng khoán (thu thập bởi scripts/khuyen-nghi.mjs, nguồn Vietstock)
 // và kết quả chấm theo giá thực tế: vào lệnh ở giá mở cửa phiên sau ngày phát hành, kỳ hạn 12 tháng,
@@ -31,13 +32,14 @@ export type BaoCaoKN = {
   kq?: KetQua | null;
 };
 
-type DuLieu = { capNhat: string; kyHan?: number; catLo?: number; bao: BaoCaoKN[] };
-const dl = duLieu as DuLieu;
+export type DuLieuKhuyenNghi = { capNhat: string; kyHan?: number; catLo?: number; bao: BaoCaoKN[] };
+const dl = duLieu as DuLieuKhuyenNghi;
 
 export const KY_HAN = dl.kyHan ?? 365;
 export const CAT_LO = dl.catLo ?? 15;
-export const CAP_NHAT = dl.capNhat;
-export const BAO_CAO: BaoCaoKN[] = dl.bao;
+// Danh sách đổi mỗi ngày nên lấy qua hàm (bản mới nhất trong kho), không giữ thành hằng số
+export const capNhatKN = () => docKho("khuyen-nghi", dl).capNhat;
+export const baoCaoKN = (): BaoCaoKN[] => docKho("khuyen-nghi", dl).bao;
 
 export const nhomCua = (b: BaoCaoKN): Nhom | null => b.nhom ?? b.kq?.nhom ?? null;
 export const linkGoc = (b: BaoCaoKN) => `https://finance.vietstock.vn/bao-cao-phan-tich/${b.id}/x.htm`;
@@ -107,7 +109,7 @@ export function thongKe(ds: BaoCaoKN[]): ThongKe {
 
 export function theoCtck() {
   const nhom = new Map<string, BaoCaoKN[]>();
-  for (const b of BAO_CAO) nhom.set(b.ctck, [...(nhom.get(b.ctck) ?? []), b]);
+  for (const b of baoCaoKN()) nhom.set(b.ctck, [...(nhom.get(b.ctck) ?? []), b]);
   return [...nhom.entries()]
     .map(([ctck, ds]) => ({ ctck, ...thongKe(ds) }))
     .sort((a, b) => (b.diem ?? -1) - (a.diem ?? -1) || b.soBao - a.soBao);
@@ -117,7 +119,7 @@ export function theoCtck() {
 export function dongThuan(ma: string, soNgay = 180) {
   const moc = new Date(Date.now() - soNgay * 86400_000).toISOString().slice(0, 10);
   const daCo = new Set<string>();
-  const ds = BAO_CAO.filter((b) => b.ma === ma && b.ngay >= moc && b.gia).filter((b) => {
+  const ds = baoCaoKN().filter((b) => b.ma === ma && b.ngay >= moc && b.gia).filter((b) => {
     if (daCo.has(b.ctck)) return false;
     daCo.add(b.ctck);
     return true;
@@ -134,7 +136,7 @@ export function dongThuan(ma: string, soNgay = 180) {
 export function maNoiBat(soNgay = 90, so = 12) {
   const moc = new Date(Date.now() - soNgay * 86400_000).toISOString().slice(0, 10);
   const dem = new Map<string, Set<string>>();
-  for (const b of BAO_CAO) if (b.ngay >= moc && b.gia) dem.set(b.ma, (dem.get(b.ma) ?? new Set()).add(b.ctck));
+  for (const b of baoCaoKN()) if (b.ngay >= moc && b.gia) dem.set(b.ma, (dem.get(b.ma) ?? new Set()).add(b.ctck));
   return [...dem.entries()]
     .sort((a, b) => b[1].size - a[1].size)
     .slice(0, so)

@@ -3,8 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { BoLocClient } from "@/components/BoLocClient";
 import { BangMo, LuoiMo } from "@/components/KhungCho";
-import { taoDongLoc } from "@/lib/bo-loc";
-import { layBangGia, layNganh, layTaiChinhToanThiTruong } from "@/lib/mofi";
+import { layBoLocDau } from "@/lib/bo-loc-luu";
 
 export const metadata: Metadata = { title: "Bộ lọc cổ phiếu" };
 
@@ -32,9 +31,6 @@ export default function TrangBoLoc() {
 
 async function NoiDung() {
   await connection();
-  const [bangGia, tc, nganh] = await Promise.all([layBangGia(), layTaiChinhToanThiTruong(), layNganh()]);
-  const dsNganh = Object.entries(nganh.ten)
-    .map(([khoa, ten]) => ({ khoa, ten }))
-    .sort((a, b) => a.ten.localeCompare(b.ten, "vi"));
-  return <BoLocClient dongDau={taoDongLoc(bangGia.coPhieu, tc, nganh)} phienDau={bangGia.phien} dsNganh={dsNganh} />;
+  const d = await layBoLocDau();
+  return <BoLocClient dongDau={d.dong} tongDau={d.tong} phienDau={d.phien} dsNganh={d.dsNganh} />;
 }

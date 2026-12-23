@@ -7,14 +7,14 @@ import { BieuDoNen } from "@/components/BieuDoNen";
 import { DongTin } from "@/components/BaoChiClient";
 import { KhoiMo, LuoiMo } from "@/components/KhungCho";
 import { KhungFireAnt, NhungFireAnt } from "@/components/NhungFireAnt";
-import { layBaoChi } from "@/lib/bao-chi";
 import { TomTat } from "@/components/TomTatMa";
 import { giaNghin, khoiLuong, trieuDong, tyDong, vonHoa } from "@/lib/dinh-dang";
-import { layBangGia, layNen, layNganh, layTin } from "@/lib/mofi";
+import { nenChoBieuDo } from "@/lib/nen-gan-day";
+import { layNenGanDay } from "@/lib/mofi";
+import { layBaoChiMa, layMaTomTat, layTinMa } from "@/lib/trang-ma";
 
-// Tin báo chí có nhắc tới mã (tiêu đề hoặc tóm tắt)
-async function TinBaoMa({ ma, dsMa }: { ma: string; dsMa: string[] }) {
-  const tin = (await layBaoChi(dsMa).catch(() => [])).filter((b) => b.ma.includes(ma)).slice(0, 6);
+async function TinBaoMa({ ma }: { ma: string }) {
+  const tin = await layBaoChiMa(ma).catch(() => []);
   if (tin.length === 0) return null;
   return (
     <section className="mt-8">
@@ -62,20 +62,11 @@ export default function TrangCoPhieu({ params }: PageProps<"/co-phieu/[ma]">) {
 
 async function NoiDung({ params }: { params: Promise<{ ma: string }> }) {
   const ma = (await params).ma.toUpperCase();
-  const bangGia = await layBangGia();
-  const cp = bangGia.coPhieu.find((c) => c.ma === ma);
-  if (!cp) notFound();
+  const d = await layMaTomTat(ma);
+  if (!d) notFound();
+  const { cp, tenNganh, peNganh } = d;
 
-  const [nen, nganh, tinTuc] = await Promise.all([
-    layNen(ma),
-    layNganh().catch(() => null),
-    layTin().catch(() => null),
-  ]);
-  const tinMa = (tinTuc?.tin ?? []).filter((t) => t.ma === ma).slice(0, 8);
-  // Ngành theo phân loại của Mofi (đầy đủ hơn nhãn ngành của Sở), kèm P/E trung vị ngành để so sánh
-  const khoaNganh = nganh?.maNganh[ma];
-  const tenNganh = khoaNganh ? nganh?.ten[khoaNganh] : cp.nganh;
-  const peNganh = khoaNganh ? (nganh?.pe[khoaNganh] ?? null) : null;
+  const [{ nen, conNua }, tinMa] = await Promise.all([layNenGanDay(ma), layTinMa(ma).catch(() => [])]);
   const n = nen.length;
   // Đỉnh/đáy 52 tuần (khoảng 250 phiên)
   const namQua = nen.slice(Math.max(0, n - 250));
@@ -114,7 +105,7 @@ async function NoiDung({ params }: { params: Promise<{ ma: string }> }) {
     <div className="mx-auto max-w-6xl px-4 pt-6 pb-10">
       <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
         <div className="border border-vien p-4 rounded-2xl overflow-hidden">
-          <BieuDoNen nen={nen} />
+          <BieuDoNen {...nenChoBieuDo(nen, `/api/nen/${cp.ma}`, conNua)} />
         </div>
 
         <div className="border border-vien rounded-2xl overflow-hidden">
@@ -148,7 +139,7 @@ async function NoiDung({ params }: { params: Promise<{ ma: string }> }) {
       </section>
 
       <Suspense fallback={<LuoiMo so={4} />}>
-        <TomTat ma={cp.ma} nen={nen} vonHoa={cp.vonHoa} peNganh={peNganh} tenNganh={tenNganh ?? null} />
+        <TomTat ma={cp.ma} nen={nen} vonHoa={cp.vonHoa} peNganh={peNganh} tenNganh={tenNganh} />
       </Suspense>
 
       {tinMa.length > 0 && (
@@ -173,7 +164,7 @@ async function NoiDung({ params }: { params: Promise<{ ma: string }> }) {
       )}
 
       <Suspense fallback={null}>
-        <TinBaoMa ma={cp.ma} dsMa={bangGia.coPhieu.map((c) => c.ma)} />
+        <TinBaoMa ma={cp.ma} />
       </Suspense>
 
       <p className="mt-6 text-[11px] text-chu-phu">Giá theo nghìn đồng, đã điều chỉnh chia tách và cổ tức.</p>

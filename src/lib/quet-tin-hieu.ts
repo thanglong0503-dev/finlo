@@ -116,15 +116,17 @@ function quetMot(nen: NenCB[]) {
   return { ct, r, giaTriTb20 };
 }
 
-export async function quetTinHieu() {
+// lo, nghi: số mã mỗi lượt và thời gian nghỉ (ms) giữa hai lượt; máy chủ web quét chậm để không giành CPU với người xem
+export async function quetTinHieu({ lo = 16, nghi = 0 } = {}) {
   const bang = await layBangGia();
   const ung = bang.coPhieu.filter((cp) => cp.ma.length === 3 && cp.gia > 0).slice(0, SO_MA);
   const kq: DongQuet[] = [];
   let ngay = 0;
   // Tải theo lô để không dồn hàng trăm kết nối cùng lúc tới Mofi
-  for (let i = 0; i < ung.length; i += 16) {
+  for (let i = 0; i < ung.length; i += lo) {
+    if (nghi && i) await new Promise((r) => setTimeout(r, nghi));
     await Promise.all(
-      ung.slice(i, i + 16).map(async (cp) => {
+      ung.slice(i, i + lo).map(async (cp) => {
         const tho = await layNenKhongCache(cp.ma).catch(() => null);
         if (!tho?.length) return;
         const nen = ghepNenPhien(tho, bang.phien?.ngay, { gia: cp.gia, kl: cp.khoiLuong });

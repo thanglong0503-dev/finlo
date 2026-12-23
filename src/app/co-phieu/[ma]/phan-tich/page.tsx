@@ -9,7 +9,7 @@ import { BangMo, LuoiMo } from "@/components/KhungCho";
 import { DinhGiaChuyenSau } from "@/components/phan-tich/DinhGiaChuyenSau";
 import { taoDongLoc } from "@/lib/bo-loc";
 import { giaNghin } from "@/lib/dinh-dang";
-import { BAO_CAO, TEN_NHOM, dongThuan, thongKe } from "@/lib/khuyen-nghi";
+import { TEN_NHOM, baoCaoKN, dongThuan, thongKe } from "@/lib/khuyen-nghi";
 import { layBangGia, layBaoCao, layDanhGia, layEpsChuanHoa, layHoSo, layLaiSuat, layNen, layNenChiSo, layNganh, layNoNhom, layQuyen, layTaiChinhToanThiTruong } from "@/lib/mofi";
 import { phanTichSau, soCpHieuLuc, type TheSo, type TruCot } from "@/lib/phan-tich-sau";
 import { cagr, phanTichDoanhNghiep, phanVi, soVoiNganh, trungVi, type ChiTieuNganh, type SoNam } from "@/lib/phan-tich";
@@ -354,7 +354,7 @@ async function NoiDungDaLuu({ ma }: { ma: string }) {
       : `Tỷ suất cổ tức tiền mặt 4 quý gần nhất ${pt(coTuc.gt)} trên giá hiện tại${tbChiTra != null ? `; bình quân chi ${so(tbChiTra, 0)}% lợi nhuận cho cổ đông mỗi năm` : ""}.`;
 
   // ---- 9. Khuyến nghị của CTCK
-  const baoMa = BAO_CAO.filter((b) => b.ma === ma);
+  const baoMa = baoCaoKN().filter((b) => b.ma === ma);
   const dt9 = dongThuan(ma);
   const tk9 = thongKe(baoMa);
   const giaHienTai = bangGia.coPhieu.find((c) => c.ma === ma)?.gia ?? null;

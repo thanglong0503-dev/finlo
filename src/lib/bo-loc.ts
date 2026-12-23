@@ -1,4 +1,4 @@
-import type { CoPhieu, DuLieuNganh, TaiChinhMa } from "@/lib/mofi";
+import type { CoPhieu, DuLieuNganh, Phien, TaiChinhMa } from "@/lib/mofi";
 
 // Một dòng của bộ lọc: giá trong phiên + chỉ số tài chính 4 quý gần nhất
 export type DongLoc = {
@@ -59,3 +59,105 @@ export function taoDongLoc(ds: CoPhieu[], tc: Record<string, TaiChinhMa>, nganh:
     };
   });
 }
+
+// Điều kiện lọc: ô trống = không lọc. Vốn hoá, giá trị GD theo tỷ đồng; tỷ lệ theo %
+export type DieuKien = {
+  san: string;
+  nganh: string;
+  vonHoaMin: string;
+  giaTriMin: string;
+  peMax: string;
+  pbMax: string;
+  roeMin: string;
+  tangLNMin: string;
+  coTucMin: string;
+  noVonMax: string;
+  nnMua: boolean;
+};
+
+export const TRONG: DieuKien = {
+  san: "",
+  nganh: "",
+  vonHoaMin: "",
+  giaTriMin: "",
+  peMax: "",
+  pbMax: "",
+  roeMin: "",
+  tangLNMin: "",
+  coTucMin: "",
+  noVonMax: "",
+  nnMua: false,
+};
+
+// Bộ lọc mẫu theo các trường phái đầu tư phổ biến
+export const MAU: { ten: string; moTa: string; dk: Partial<DieuKien> }[] = [
+  { ten: "Tất cả", moTa: "Bỏ mọi điều kiện", dk: {} },
+  {
+    ten: "Giá trị",
+    moTa: "P/E dưới 10, P/B dưới 1,5, ROE từ 12%, thanh khoản từ 5 tỷ/phiên",
+    dk: { peMax: "10", pbMax: "1.5", roeMin: "12", giaTriMin: "5" },
+  },
+  {
+    ten: "Tăng trưởng",
+    moTa: "Lợi nhuận 4 quý tăng từ 20%, ROE từ 15%, thanh khoản từ 5 tỷ/phiên",
+    dk: { tangLNMin: "20", roeMin: "15", giaTriMin: "5" },
+  },
+  {
+    ten: "Cổ tức cao",
+    moTa: "Tỷ suất cổ tức tiền mặt từ 6%, vốn hoá từ 1.000 tỷ",
+    dk: { coTucMin: "6", vonHoaMin: "1000" },
+  },
+  {
+    ten: "Vốn hoá lớn",
+    moTa: "Vốn hoá từ 20.000 tỷ, thanh khoản từ 20 tỷ/phiên",
+    dk: { vonHoaMin: "20000", giaTriMin: "20" },
+  },
+  {
+    ten: "Khối ngoại mua",
+    moTa: "Nước ngoài mua ròng trong phiên, thanh khoản từ 5 tỷ/phiên",
+    dk: { nnMua: true, giaTriMin: "5" },
+  },
+];
+
+// Bộ lọc chọn sẵn khi mở trang
+export const MAU_DAU = MAU[1];
+
+export function locDong(dong: DongLoc[], dk: DieuKien): DongLoc[] {
+  const n = (s: string) => (s.trim() === "" ? null : Number(s.replace(",", ".")));
+  const vhMin = n(dk.vonHoaMin);
+  const gtMin = n(dk.giaTriMin);
+  const peMax = n(dk.peMax);
+  const pbMax = n(dk.pbMax);
+  const roeMin = n(dk.roeMin);
+  const lnMin = n(dk.tangLNMin);
+  const ctMin = n(dk.coTucMin);
+  const nvMax = n(dk.noVonMax);
+  return dong.filter(
+    (d) =>
+      (!dk.san || d.san === dk.san) &&
+      (!dk.nganh || d.nganh === dk.nganh) &&
+      (vhMin == null || (d.vonHoa ?? 0) >= vhMin * 1e9) &&
+      (gtMin == null || d.giaTri >= gtMin * 1e9) &&
+      (peMax == null || (d.pe != null && d.pe <= peMax)) &&
+      (pbMax == null || (d.pb != null && d.pb <= pbMax)) &&
+      (roeMin == null || (d.roe != null && d.roe >= roeMin)) &&
+      (lnMin == null || (d.tangLN != null && d.tangLN >= lnMin)) &&
+      (ctMin == null || (d.coTuc != null && d.coTuc >= ctMin)) &&
+      (nvMax == null || (d.noVon != null && d.noVon <= nvMax)) &&
+      (!dk.nnMua || (d.nnRong ?? 0) > 0),
+  );
+}
+
+// Gói gửi về trình duyệt: mỗi mã là một mảng theo đúng thứ tự COT_GOI, không lặp tên cột 1.500 lần
+const COT_GOI = [
+  "ma", "ten", "san", "nganh", "gia", "phanTram", "giaTri", "vonHoa", "pe", "pb", "roe", "roa",
+  "tangLN", "tangDT", "bienGop", "bienRong", "noVon", "coTuc", "nnRong",
+] as const satisfies readonly (keyof DongLoc)[];
+
+export type GoiBoLoc = { phien: Phien | null; dong: (string | number | null)[][] };
+
+// Bỏ phần lẻ vô nghĩa (P/E 12,345678901…): bảng chỉ hiện tới 2 chữ số
+const gon = (x: string | number | null) => (typeof x === "number" ? Math.round(x * 1000) / 1000 : x);
+export const lamGon = (d: DongLoc) => Object.fromEntries(COT_GOI.map((c) => [c, gon(d[c])])) as DongLoc;
+export const dongGoi = (phien: Phien | null, ds: DongLoc[]): GoiBoLoc => ({ phien, dong: ds.map((d) => COT_GOI.map((c) => gon(d[c]))) });
+export const moGoi = (g: GoiBoLoc) => g.dong.map((x) => Object.fromEntries(COT_GOI.map((c, i) => [c, x[i]])) as DongLoc);

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 // Bảo vệ /api: chỉ trả dữ liệu cho chính các trang Finlo (và MCP nội bộ có khoá), kèm giới hạn tần suất theo IP.
-// Không chặn tuyệt đối được người cố tình giả mạo, nhưng chặn được việc cào dữ liệu hàng loạt dễ dàng và giữ hạn mức Vercel.
+// Không chặn tuyệt đối được người cố tình giả mạo, nhưng chặn được việc cào dữ liệu hàng loạt dễ dàng và giữ sức cho máy chủ.
 
 const TEN_MIEN = new Set(["www.finlo.id.vn", "finlo.id.vn"]);
 const laTenMienFinlo = (host: string) =>
@@ -16,7 +16,7 @@ const hostCua = (url: string | null) => {
   }
 };
 
-// Đếm trong bộ nhớ của từng máy chủ: gần đúng nhưng đủ chặn script gọi dồn dập; Vercel Firewall là lớp chặn chính xác hơn
+// Đếm trong bộ nhớ của từng máy chủ: gần đúng nhưng đủ chặn script gọi dồn dập
 const CUA_SO = 60_000;
 const TOI_DA = 120;
 const dem = new Map<string, { tu: number; so: number }>();
@@ -36,7 +36,7 @@ const tuChoi = (thongBao: string, ma: number) =>
   NextResponse.json({ loi: thongBao }, { status: ma, headers: { "Cache-Control": "no-store" } });
 
 export function proxy(req: NextRequest) {
-  // MCP nội bộ của chủ Finlo: mã khoá đặt trong biến môi trường FINLO_KHOA_API trên Vercel
+  // MCP nội bộ của chủ Finlo: mã khoá đặt trong biến môi trường FINLO_KHOA_API trong bảng điều khiển Vibe Host
   const khoa = process.env.FINLO_KHOA_API;
   if (khoa && req.headers.get("x-finlo-khoa") === khoa) return NextResponse.next();
 

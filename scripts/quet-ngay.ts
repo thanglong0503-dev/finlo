@@ -8,14 +8,11 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BanTin } from "@/lib/cuoi-phien";
+import { lamTron, SO_MA_TOI_THIEU } from "@/lib/kho-ngay";
+import { phienChuaChot } from "@/lib/lich-nghi";
 import { quetBatDay } from "@/lib/quet-bat-day";
 import { quetCuoiPhien } from "@/lib/quet-cuoi-phien";
 import { quetTinHieu, type KetQuaQuetTinHieu } from "@/lib/quet-tin-hieu";
-
-const SO_MA_TOI_THIEU = 100; // ít hơn nghĩa là nguồn dữ liệu đang lỗi, không ghi đè kết quả cũ
-
-// Làm tròn để file gọn và không đổi vì những chữ số lẻ vô nghĩa
-const lamTron = (_: string, v: unknown) => (typeof v === "number" ? Math.round(v * 1e4) / 1e4 : v);
 
 async function chay(ten: string, quet: () => Promise<{ ngay: number; soMa: number }>) {
   const tep = join(process.cwd(), "src/data", `${ten}.json`);
@@ -45,7 +42,10 @@ async function chayCuoiPhien() {
 }
 
 async function chinh() {
-  const ketQua: PromiseSettledResult<void>[] = process.argv.includes("--cuoi-phien") ? [] : await Promise.allSettled([chay("bat-day", quetBatDay), chay("quet-tin-hieu", quetTinHieu)]);
+  // GitHub hay chạy trễ, có hôm rơi vào giữa phiên: lúc đó giá chưa chốt nên chỉ làm lại bản tin của phiên trước
+  const giuaPhien = phienChuaChot();
+  if (giuaPhien) console.log("Phiên hôm nay chưa chốt, bỏ qua quét tín hiệu và bắt đáy");
+  const ketQua: PromiseSettledResult<void>[] = process.argv.includes("--cuoi-phien") || giuaPhien ? [] : await Promise.allSettled([chay("bat-day", quetBatDay), chay("quet-tin-hieu", quetTinHieu)]);
   ketQua.push(...(await Promise.allSettled([chayCuoiPhien()])));
   for (const k of ketQua) if (k.status === "rejected") console.error(k.reason);
   if (ketQua.some((k) => k.status === "rejected")) process.exit(1);

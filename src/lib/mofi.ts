@@ -1,11 +1,12 @@
 // Lấy dữ liệu thị trường từ kho JSON của Mofi (data.mofi.vn).
-// Chỉ chạy phía server. Riêng bảng điện VN30 lấy thẳng từ trình duyệt để không tốn băng thông Vercel (lib/bang-dien.ts).
-// Mỗi hàm public được cache bằng "use cache: remote" + cacheLife: lưu bền và dùng chung giữa các máy chủ của Vercel,
+// Chỉ chạy phía server. Riêng bảng điện VN30 lấy thẳng từ trình duyệt để không tốn băng thông máy chủ (lib/bang-dien.ts).
+// Mỗi hàm public được cache bằng "use cache: remote" + cacheLife: lưu trong bộ nhớ máy chủ, dùng chung cho mọi người xem,
 // nên máy vừa khởi động không phải tải lại và xử lý lại file Mofi (phần tốn CPU nhất).
 
 import { cacheLife } from "next/cache";
 import type { BangTho } from "@/lib/bang-dien";
 import khoVang from "@/data/vang-trong-nuoc.json";
+import { docKho } from "@/lib/kho-ngay";
 
 const BASE = "https://data.mofi.vn";
 
@@ -152,7 +153,7 @@ export type Nen = { time: number; open: number; high: number; low: number; close
 // ---- Hàm lấy dữ liệu ----
 
 // Cache ngắn cho dữ liệu trong phiên: ảnh chụp đổi mỗi phút
-const MOT_PHUT = { stale: 30, revalidate: 30, expire: 600 };
+export const MOT_PHUT = { stale: 30, revalidate: 30, expire: 600 };
 
 // Bảng giá: giá cuối ngày làm nền, phủ lên bằng ảnh chụp mới nhất trong phiên (mỗi phút)
 export async function layBangGia(): Promise<BangGia> {
@@ -474,6 +475,15 @@ export async function layNen(ma: string): Promise<Nen[]> {
   return anh && x ? ghepNenPhien(nen, anh.phien.ngay, { gia: x.gia, kl: x.kl }) : nen;
 }
 
+// 600 phiên gần nhất, đủ cho biểu đồ 1 năm và mọi chỉ báo. Trang tổng quan của mã dùng bản này:
+// lấy cả chục năm nến ra khỏi bộ đệm ở mỗi lượt xem là phần tốn sức nhất của trang.
+export async function layNenGanDay(ma: string): Promise<{ nen: Nen[]; conNua: boolean }> {
+  "use cache: remote";
+  cacheLife("minutes");
+  const nen = await layNen(ma);
+  return { nen: nen.slice(-600), conNua: nen.length > 600 };
+}
+
 // File nến ngày của Mofi chỉ chốt muộn, trong ngày có thể dừng ở giữa phiên. Ghép số mới nhất của phiên vào cây nến
 // cuối, hoặc thêm cây mới nếu file chưa có ngày này, để biểu đồ khớp với giá đang hiện.
 export function ghepNenPhien(nen: Nen[], ngay: string | null | undefined, p: { gia: number; kl: number; mo?: number; cao?: number; thap?: number }, time = Date.parse(`${ngay}T00:00:00+07:00`) / 1000): Nen[] {
@@ -580,7 +590,7 @@ export async function layBangVang(): Promise<BangVang> {
     if (!theoMa.has(ma)) theoMa.set(ma, new Map());
     theoMa.get(ma)!.set(ngay, v);
   };
-  const kho = khoVang as { ngay: string[]; gia: Record<string, Record<string, { ban: (number | null)[] }>>; theGioi: { vndLuong: (number | null)[] } };
+  const kho = docKho("vang-trong-nuoc", khoVang);
   kho.ngay.forEach((ngay, i) => {
     for (const [ma, sp] of Object.entries(kho.gia)) ghi(ma, ngay, sp["mieng-luong"]?.ban[i]);
     ghi("the-gioi", ngay, kho.theGioi.vndLuong[i]);

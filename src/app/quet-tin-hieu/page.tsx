@@ -5,7 +5,8 @@ import { Suspense } from "react";
 import { BangMo, LuoiMo } from "@/components/KhungCho";
 import duLieu from "@/data/quet-tin-hieu.json";
 import { giaNghin, mauTangGiam, phanTram, tyDong } from "@/lib/dinh-dang";
-import { LOAI, type KetQuaQuetTinHieu, type LoaiTinHieu } from "@/lib/quet-tin-hieu";
+import { docKho } from "@/lib/kho-ngay";
+import { LOAI, type LoaiTinHieu } from "@/lib/quet-tin-hieu";
 
 export const metadata: Metadata = {
   title: "Quét tín hiệu kỹ thuật",
@@ -43,7 +44,7 @@ async function NoiDung({ searchParams }: { searchParams: Promise<Record<string, 
   await connection();
   const sp = await searchParams;
   const loai = LOAI.find((l) => l.k === sp.loai)?.k ?? null;
-  const kq = duLieu as unknown as KetQuaQuetTinHieu;
+  const kq = docKho("quet-tin-hieu", duLieu);
 
   const dem = (k: LoaiTinHieu) => kq.ds.filter((d) => d.chiTiet[k]).length;
   const coTin = kq.ds.filter((d) => Object.keys(d.chiTiet).length > 0);

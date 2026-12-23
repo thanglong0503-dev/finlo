@@ -7,8 +7,8 @@ import { BangDiemCtck, BaoCaoTheoThang, DoChinhXac, type DiemCtck, type ThangKN 
 import { BangMo, LuoiMo } from "@/components/KhungCho";
 import { giaNghin } from "@/lib/dinh-dang";
 import {
-  BAO_CAO,
-  CAP_NHAT,
+  baoCaoKN,
+  capNhatKN,
   CAT_LO,
   KY_HAN,
   TEN_NHOM,
@@ -69,9 +69,11 @@ async function NoiDung({ searchParams }: { searchParams: Promise<Record<string, 
   const loc = { ma: mot("ma").toUpperCase().trim(), ctck: mot("ctck"), kn: mot("kn"), tt: mot("tt") };
   const trang = Math.max(1, Number(mot("trang")) || 1);
 
-  if (!BAO_CAO.length) return <p className="mt-6 text-chu-phu">Chưa có dữ liệu báo cáo.</p>;
+  const baoCao = baoCaoKN();
+  const capNhat = capNhatKN();
+  if (!baoCao.length) return <p className="mt-6 text-chu-phu">Chưa có dữ liệu báo cáo.</p>;
 
-  const tong = thongKe(BAO_CAO);
+  const tong = thongKe(baoCao);
   const xepHang = theoCtck();
   const coDiem = xepHang.filter((x) => x.diem != null);
   const dsCtck = [...xepHang].sort((a, b) => a.ctck.localeCompare(b.ctck));
@@ -90,7 +92,7 @@ async function NoiDung({ searchParams }: { searchParams: Promise<Record<string, 
   }));
   // Số khuyến nghị theo tháng (bỏ báo cáo chỉ cập nhật, không có khuyến nghị)
   const theoThang = new Map<string, ThangKN>();
-  for (const b of BAO_CAO) {
+  for (const b of baoCao) {
     const n = nhomCua(b);
     if (!n) continue;
     const k = b.ngay.slice(0, 7);
@@ -100,7 +102,7 @@ async function NoiDung({ searchParams }: { searchParams: Promise<Record<string, 
   }
   const thangBD = [...theoThang.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([, t]) => t);
 
-  const loc_ = BAO_CAO.filter(
+  const loc_ = baoCao.filter(
     (b) =>
       (!loc.ma || b.ma === loc.ma) &&
       (!loc.ctck || b.ctck === loc.ctck) &&
@@ -294,7 +296,7 @@ async function NoiDung({ searchParams }: { searchParams: Promise<Record<string, 
         <p className="mt-6 text-[11px] text-chu-phu">
           Nguồn báo cáo: trang Báo cáo phân tích của Vietstock, mở bài gốc để đọc đầy đủ. Upside tính bằng giá mục tiêu so với giá đóng
           cửa thật ngày phát hành (lịch sử giá CafeF); diễn biến sau đó dùng giá đã điều chỉnh cổ tức, chia tách. Báo cáo không ghi rõ khuyến nghị thì suy theo giá mục tiêu (cao hơn giá
-          10% trở lên là Mua). Cập nhật {CAP_NHAT ? new Date(CAP_NHAT).toLocaleDateString("vi-VN") : "—"}. Chỉ để tham khảo, không phải
+          10% trở lên là Mua). Cập nhật {capNhat ? new Date(capNhat).toLocaleDateString("vi-VN") : "—"}. Chỉ để tham khảo, không phải
           khuyến nghị đầu tư.
         </p>
       </section>
