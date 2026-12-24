@@ -11,7 +11,16 @@ const g = globalThis as typeof globalThis & { __khoaNoiBo?: string; __dongHo?: R
 const cho = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const goc = () => `http://127.0.0.1:${process.env.PORT || 3000}`;
 
+let nhip = 0;
+// Nửa tiếng ghi một dòng vào log của máy chủ, để có số mà xem khi web chậm
+function ghiSucKhoe() {
+  if (nhip++ % 6) return;
+  const m = process.memoryUsage();
+  console.log(`[sức khoẻ] chạy ${Math.round(process.uptime() / 60)} phút, RAM ${m.rss >> 20} MB, heap ${m.heapUsed >> 20} MB, node ${process.version}`);
+}
+
 async function mot() {
+  ghiSucKhoe();
   await dongBoKho();
   await fetch(`${goc()}/noi-bo/quet`, { method: "POST", cache: "no-store", headers: { "x-noi-bo": g.__khoaNoiBo! }, signal: AbortSignal.timeout(60_000) });
 }

@@ -6,6 +6,7 @@ import type { BanTin, ChiSoBanTin, DongTienMa, KetQuaDongTien, MaBanTin, NgoaiMa
 import { diem as dinhDiem, phanTram as dinhPt, soNguyen, tyDong } from "@/lib/dinh-dang";
 import { laNgayGiaoDich, ngayVN } from "@/lib/lich-nghi";
 import { layBangGia, layNganh, laySoCoPhieu } from "@/lib/mofi";
+import { tai } from "@/lib/tai";
 import { LOAI, type KetQuaQuetTinHieu } from "@/lib/quet-tin-hieu";
 
 const SO_PHIEN = 20;
@@ -24,8 +25,7 @@ const TEN_CHI_SO: [string, string, string][] = [
 ];
 
 async function taiFile<T>(duong: string): Promise<T | null> {
-  const res = await fetch(`${GOC_MOFI}/realtime/${duong}`, { headers: UA, signal: AbortSignal.timeout(20000) }).catch(() => null);
-  return res?.ok ? ((await res.json()) as T) : null;
+  return tai(`${GOC_MOFI}/realtime/${duong}`, 20_000, (r) => (r.ok ? (r.json() as Promise<T>) : null), { headers: UA }).catch(() => null);
 }
 
 // Ảnh chụp 15:30 là số chốt của phiên. File các ngày cũ không đổi, Cloudflare đã lưu sẵn.

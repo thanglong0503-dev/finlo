@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { BangMo, LuoiMo } from "@/components/KhungCho";
 import { SoSanhClient } from "@/components/SoSanhClient";
@@ -49,6 +50,7 @@ const XEP_HANG: { khoa: keyof DongLoc; nhan: string; donVi: "%" | "x" | "pt"; th
 const SO_MA_TOI_DA = 30;
 
 async function NoiDung({ params }: { params: Promise<{ ma: string }> }) {
+  await connection(); // giá phải là số lúc mở trang, không dựng sẵn
   const ma = (await params).ma.toUpperCase();
   const [bangGia, tc, nganh] = await Promise.all([layBangGia(), layTaiChinhToanThiTruong(), layNganh()]);
   const khoa = nganh.maNganh[ma];

@@ -8,6 +8,7 @@ import khuyenNghi from "@/data/khuyen-nghi.json";
 import tinHieu from "@/data/quet-tin-hieu.json";
 import vang from "@/data/vang-trong-nuoc.json";
 import { docKho, ghiKho, type Kho, type TenKho } from "@/lib/kho-ngay";
+import { tai, UA_FINLO } from "@/lib/tai";
 
 const GOC = "https://raw.githubusercontent.com/thanglong0503-dev/finlo/du-lieu";
 export const BAN_GOC: Record<TenKho, unknown> = {
@@ -41,16 +42,13 @@ const etag = new Map<TenKho, string>();
 
 async function dongBoMot<T extends TenKho>(ten: T) {
   const the = etag.get(ten);
-  const r = await fetch(`${GOC}/${ten}.json`, {
-    cache: "no-store",
-    headers: { "User-Agent": "FinloBot/1.0 (+https://www.finlo.id.vn)", ...(the ? { "If-None-Match": the } : {}) },
-    signal: AbortSignal.timeout(15_000),
-  });
-  if (!r.ok) return; // 304: chưa đổi; 404: nhánh chưa có file này
-  const moi = (await r.json()) as Kho[T];
+  // 304: chưa đổi; 404: nhánh chưa có file này
+  const doc = async (r: Response) => (r.ok ? { moi: (await r.json()) as Kho[T], theMoi: r.headers.get("etag") } : null);
+  const kq = await tai(`${GOC}/${ten}.json`, 15_000, doc, { cache: "no-store", headers: { "User-Agent": UA_FINLO, ...(the ? { "If-None-Match": the } : {}) } });
+  if (!kq) return;
+  const { moi, theMoi } = kq;
   const moc = mocCua(ten, moi);
   if (moc && moc >= mocCua(ten, docKho(ten, BAN_GOC[ten]))) ghiKho(ten, moi);
-  const theMoi = r.headers.get("etag");
   if (theMoi) etag.set(ten, theMoi);
 }
 

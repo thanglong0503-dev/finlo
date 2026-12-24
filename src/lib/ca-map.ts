@@ -2,15 +2,18 @@
 // "Số chuyển thật" = tổng đầu ra gửi tới địa chỉ KHÔNG nằm trong đầu vào, để loại phần tiền thừa trả về chính ví gửi.
 
 import { cacheLife } from "next/cache";
+import { tai } from "@/lib/tai";
 import { type GiaoDichLon, NGUONG_BTC, phanLoai, soChuyenThat } from "@/lib/ca-map-chung";
 
 const GOC = "https://mempool.space/api";
 const DAU = { "user-agent": "FinloBot/1.0 (+https://www.finlo.id.vn)" };
 
 async function nap<T>(duong: string): Promise<T> {
-  const r = await fetch(GOC + duong, { headers: DAU, signal: AbortSignal.timeout(10000) });
-  if (!r.ok) throw new Error(`mempool ${r.status}`);
-  return r.json() as Promise<T>;
+  const doc = (r: Response) => {
+    if (!r.ok) throw new Error(`mempool ${r.status}`);
+    return r.json() as Promise<T>;
+  };
+  return tai(GOC + duong, 10_000, doc, { headers: DAU });
 }
 
 type TxDayDu = {

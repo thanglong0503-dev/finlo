@@ -1,12 +1,9 @@
-// Phần dữ liệu riêng của một mã cho trang cổ phiếu, cắt sẵn từ các bảng toàn thị trường.
-// Lấy nguyên bảng 1.500 mã ra khỏi bộ đệm ở mỗi lượt xem rất tốn sức; bản cắt sẵn chỉ vài trăm byte.
+// Phần dữ liệu riêng của một mã cho trang cổ phiếu, cắt từ các bảng toàn thị trường đang nằm sẵn trong bộ nhớ (luu-chung.ts).
 import { cacheLife } from "next/cache";
 import { layBaoChi } from "@/lib/bao-chi";
-import { layBangGia, layLogo, layNganh, layTaiChinhToanThiTruong, layTin, MOT_PHUT } from "@/lib/mofi";
+import { layBangGia, layLogo, layNganh, layTaiChinhToanThiTruong, layTin } from "@/lib/mofi";
 
 export async function layMaTomTat(ma: string) {
-  "use cache: remote";
-  cacheLife(MOT_PHUT);
   const [bangGia, nganh, logo] = await Promise.all([layBangGia(), layNganh().catch(() => null), layLogo().catch(() => ({}) as Record<string, string>)]);
   const cp = bangGia.coPhieu.find((c) => c.ma === ma);
   if (!cp) return null;

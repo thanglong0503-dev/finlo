@@ -2,11 +2,14 @@
 // Chỉ chạy phía server. Riêng bảng điện VN30 lấy thẳng từ trình duyệt để không tốn băng thông máy chủ (lib/bang-dien.ts).
 // Mỗi hàm public được cache bằng "use cache: remote" + cacheLife: lưu trong bộ nhớ máy chủ, dùng chung cho mọi người xem,
 // nên máy vừa khởi động không phải tải lại và xử lý lại file Mofi (phần tốn CPU nhất).
+// Bảng toàn thị trường mà trang nào cũng cần thì dùng luuChung (lib/luu-chung.ts): chờ có hạn, nguồn hỏng thì dùng số gần nhất.
 
 import { cacheLife } from "next/cache";
 import type { BangTho } from "@/lib/bang-dien";
 import khoVang from "@/data/vang-trong-nuoc.json";
 import { docKho } from "@/lib/kho-ngay";
+import { luuChung } from "@/lib/luu-chung";
+import { tai, UA_FINLO } from "@/lib/tai";
 
 const BASE = "https://data.mofi.vn";
 
@@ -14,9 +17,10 @@ async function layJson<T>(path: string): Promise<T> {
   // Thử lại 1 lần khi lỗi mạng (kết nối tới Mofi đôi khi bị rớt)
   for (let lan = 1; ; lan++) {
     try {
-      const res = await fetch(`${BASE}/${path}`, { signal: AbortSignal.timeout(10000) });
-      if (!res.ok) throw new Error(`Mofi ${path}: HTTP ${res.status}`);
-      return (await res.json()) as T;
+      return await tai(`${BASE}/${path}`, 7000, (res) => {
+        if (!res.ok) throw new Error(`Mofi ${path}: HTTP ${res.status}`);
+        return res.json() as Promise<T>;
+      });
     } catch (e) {
       if (lan >= 2) throw e;
     }
@@ -154,14 +158,15 @@ export type Nen = { time: number; open: number; high: number; low: number; close
 
 // Cache ngắn cho dữ liệu trong phiên: ảnh chụp đổi mỗi phút
 export const MOT_PHUT = { stale: 30, revalidate: 30, expire: 600 };
+const NUA_PHUT = 30_000;
+const PHUT = 60_000;
+const GIO = 3600_000;
 
 // Bảng giá: giá cuối ngày làm nền, phủ lên bằng ảnh chụp mới nhất trong phiên (mỗi phút)
-export async function layBangGia(): Promise<BangGia> {
-  "use cache: remote";
-  cacheLife(MOT_PHUT);
+export const layBangGia = luuChung("bảng giá", NUA_PHUT, async (): Promise<BangGia> => {
   const [goc, anh] = await Promise.all([layBangGiaGoc(), layAnhChupPhien().catch(() => null)]);
   return ghepAnhChup(goc, anh);
-}
+});
 
 type AnhChup = ReturnType<typeof docAnhChup>;
 
@@ -247,8 +252,11 @@ const PHIEN_CHIEU = [780, 930]; // 13:00 – 15:30 (gồm ATC, thoả thuận, s
 async function timAnhChup<T>(thuMuc: "bang" | "chi-so"): Promise<T | null> {
   const thu = async (ngay: string, phut: number) => {
     const hhmm = `${String(Math.floor(phut / 60)).padStart(2, "0")}${String(phut % 60).padStart(2, "0")}`;
-    const res = await fetch(`${BASE}/realtime/${thuMuc}/${ngay}/${hhmm}.json`, { signal: AbortSignal.timeout(8000) });
-    return res.ok ? ((await res.json()) as T) : null;
+    return tai(`${BASE}/realtime/${thuMuc}/${ngay}/${hhmm}.json`, 6000, (res) => {
+      if (res.ok) return res.json() as Promise<T>;
+      if (res.status === 404) return null; // phút này chưa có file
+      throw new Error(`Mofi ${thuMuc}/${ngay}/${hhmm}: HTTP ${res.status}`);
+    });
   };
   const trongPhien = (p: number) => p >= PHIEN_SANG[0] && (p <= PHIEN_SANG[1] || p >= PHIEN_CHIEU[0]);
   // Thử song song nhiều phút (xếp giảm dần), lấy file muộn nhất có thật
@@ -294,18 +302,12 @@ async function timAnhChup<T>(thuMuc: "bang" | "chi-so"): Promise<T | null> {
 }
 
 // File gốc của ảnh chụp mới nhất, cho bảng điện cần thêm các cột cao, thấp, room
-export async function layAnhChupBangTho() {
-  "use cache: remote";
-  cacheLife(MOT_PHUT);
-  return timAnhChup<BangTho>("bang");
-}
+export const layAnhChupBangTho = luuChung("ảnh chụp bảng điện", NUA_PHUT, () => timAnhChup<BangTho>("bang"));
 
-export async function layAnhChupPhien() {
-  "use cache: remote";
-  cacheLife(MOT_PHUT);
+export const layAnhChupPhien = luuChung("ảnh chụp phiên", NUA_PHUT, async () => {
   const tho = await timAnhChup<AnhChupTho>("bang");
   return tho ? docAnhChup(tho) : null;
-}
+});
 
 export function docAnhChup(tho: AnhChupTho) {
   const theoMa = new Map(
@@ -336,9 +338,7 @@ export function docAnhChup(tho: AnhChupTho) {
 }
 
 // Giá cuối ngày (tổng hợp) cùng hồ sơ công ty
-export async function layBangGiaGoc(): Promise<Omit<BangGia, "phien"> & { ngayGiaoDich: string }> {
-  "use cache: remote";
-  cacheLife("minutes");
+export const layBangGiaGoc = luuChung("giá cuối ngày", PHUT, async (): Promise<Omit<BangGia, "phien"> & { ngayGiaoDich: string }> => {
   const [gia, congTy] = await Promise.all([
     layJson<GiaMoiNhatTho>("tong-hop/gia-moi-nhat.json"),
     layJson<CongTyTho>("tong-hop/cong-ty.json"),
@@ -373,7 +373,7 @@ export async function layBangGiaGoc(): Promise<Omit<BangGia, "phien"> & { ngayGi
   const ngayGiaoDich = Object.values(gia.latest).reduce((m, g) => (g.tradeDate > m ? g.tradeDate : m), "");
 
   return { capNhat: gia.meta.asOf, coPhieu, ngayGiaoDich };
-}
+});
 
 type AnhChupChiSoTho = {
   ngay: string;
@@ -383,18 +383,15 @@ type AnhChupChiSoTho = {
 // Tên chỉ số trong ảnh chụp khác khoá trong chi-so.json
 const MA_CHI_SO_ANH: Record<string, string> = { HNXIndex: "HNX", UpcomIndex: "UPCOM", UPCOMINDEX: "UPCOM" };
 
-async function layAnhChupChiSo() {
-  "use cache: remote";
-  cacheLife(MOT_PHUT);
-  return timAnhChup<AnhChupChiSoTho>("chi-so").catch(() => null);
-}
+const layAnhChupChiSoLuu = luuChung("ảnh chụp chỉ số", NUA_PHUT, () => timAnhChup<AnhChupChiSoTho>("chi-so"));
+const layAnhChupChiSo = () => layAnhChupChiSoLuu().catch(() => null);
+
+const layChiSoTho = luuChung("lịch sử chỉ số", PHUT, () => layJson<ChiSoTho>("tong-hop/chi-so.json"));
 
 // Điểm chỉ số được Mofi lưu nhân 1000 (1761870 = 1.761,87 điểm).
 // Trong phiên, điểm hiện tại lấy từ ảnh chụp mỗi phút (kèm số mã tăng/giảm/đứng của rổ).
-export async function layChiSo(): Promise<ChiSo[]> {
-  "use cache: remote";
-  cacheLife(MOT_PHUT);
-  const [data, anh] = await Promise.all([layJson<ChiSoTho>("tong-hop/chi-so.json"), layAnhChupChiSo()]);
+export const layChiSo = luuChung("chỉ số", NUA_PHUT, async (): Promise<ChiSo[]> => {
+  const [data, anh] = await Promise.all([layChiSoTho(), layAnhChupChiSo()]);
   const theoMa = new Map((anh?.ds ?? []).map((x) => [MA_CHI_SO_ANH[x.ma] ?? x.ma.toUpperCase(), x]));
   return Object.entries(data.indices).map(([ma, cs]) => {
     const n = cs.c.length;
@@ -418,15 +415,13 @@ export async function layChiSo(): Promise<ChiSo[]> {
       tangGiam: coAnh ? { tang: x.tang, giam: x.giam, dung: x.dung } : null,
     };
   });
-}
+});
 
 // Số cổ phiếu lưu hành của mọi mã: quét nhiều mã dùng hàm này để chỉ tải file công ty một lần
-export async function laySoCoPhieu(): Promise<Record<string, number>> {
-  "use cache: remote";
-  cacheLife("days");
+export const laySoCoPhieu = luuChung("số cổ phiếu", 24 * GIO, async (): Promise<Record<string, number>> => {
   const { companies } = await layJson<CongTyTho>("tong-hop/cong-ty.json");
   return Object.fromEntries(companies.flatMap((c) => (c.outstandingShares ? [[c.sym, c.outstandingShares]] : [])));
-}
+});
 
 export async function layHoSo(ma: string): Promise<HoSo | null> {
   "use cache: remote";
@@ -449,9 +444,7 @@ const TIEN_SO = [
   { ma: "ETH", ten: "Ethereum" },
 ];
 
-export async function layTienSo(): Promise<TienSo[]> {
-  "use cache: remote";
-  cacheLife("minutes");
+export const layTienSo = luuChung("bitcoin, ethereum", PHUT, async (): Promise<TienSo[]> => {
   return Promise.all(
     TIEN_SO.map(async ({ ma, ten }) => {
       const d = await layJson<NenTho>(`crypto/d/${ma}-usd.json`);
@@ -465,7 +458,7 @@ export async function layTienSo(): Promise<TienSo[]> {
       };
     }),
   );
-}
+});
 
 export async function layNen(ma: string): Promise<Nen[]> {
   "use cache: remote";
@@ -560,9 +553,7 @@ type VangMoiNhatTho = {
 
 type VangLichSuTho = { ngay: string[]; gia: Record<string, Record<string, (number | null)[]>> };
 
-export async function layBangVang(): Promise<BangVang> {
-  "use cache: remote";
-  cacheLife("minutes");
+export const layBangVang = luuChung("giá vàng", PHUT, async (): Promise<BangVang> => {
   const [moi, lichSu] = await Promise.all([
     layJson<VangMoiNhatTho>("vang/moi-nhat.json"),
     layJson<VangLichSuTho>("vang/lich-su.json"),
@@ -609,7 +600,7 @@ export async function layBangVang(): Promise<BangVang> {
     theGioi: moi.theGioi,
     lichSu: duong,
   };
-}
+});
 
 // ---- Báo cáo tài chính (nguồn VNDirect qua Mofi), đơn vị triệu đồng ----
 
@@ -763,9 +754,7 @@ async function layViMoLuu(ma: string): Promise<ChuoiViMo | null> {
 // ---- Chỉ số: nến ngày của một chỉ số và P/E toàn thị trường ----
 
 export async function layNenChiSo(ma: string): Promise<{ ten: string; nen: Nen[] } | null> {
-  "use cache: remote";
-  cacheLife(MOT_PHUT);
-  const [data, anh] = await Promise.all([layJson<ChiSoTho>("tong-hop/chi-so.json"), layAnhChupChiSo()]);
+  const [data, anh] = await Promise.all([layChiSoTho(), layAnhChupChiSo()]);
   const cs = data.indices[ma];
   if (!cs) return null;
   // Điểm lưu nhân 1000, giữ nguyên để dùng chung biểu đồ nến với cổ phiếu (biểu đồ chia 1000 khi hiển thị)
@@ -796,9 +785,7 @@ export type DuLieuNganh = {
   pe: Record<string, number>; // khoá ngành -> P/E trung vị
 };
 
-export async function layNganh(): Promise<DuLieuNganh> {
-  "use cache: remote";
-  cacheLife("hours");
+export const layNganh = luuChung("ngành", GIO, async (): Promise<DuLieuNganh> => {
   const [n, pe] = await Promise.all([
     layJson<{ meta: { tenRo: Record<string, string> }; ma: Record<string, { nganh: string | null }> }>(
       "tong-hop/nganh-mofi.json",
@@ -810,7 +797,7 @@ export async function layNganh(): Promise<DuLieuNganh> {
   const peNganh: Record<string, number> = {};
   for (const v of Object.values(pe.ma)) if (v.ro && peNganh[v.ro] == null) peNganh[v.ro] = v.tv;
   return { ten: n.meta.tenRo, maNganh, pe: peNganh };
-}
+});
 
 // ---- Số liệu tài chính 4 quý gần nhất của toàn thị trường (cho bộ lọc), triệu đồng ----
 
@@ -841,9 +828,7 @@ type TaiChinhTho = {
   >;
 };
 
-export async function layTaiChinhToanThiTruong(): Promise<Record<string, TaiChinhMa>> {
-  "use cache: remote";
-  cacheLife("hours");
+export const layTaiChinhToanThiTruong = luuChung("tài chính toàn thị trường", GIO, async (): Promise<Record<string, TaiChinhMa>> => {
   const tho = await layJson<TaiChinhTho>("financial/danh-gia/_toan-thi-truong.json");
   const so = (x: number | undefined) => (typeof x === "number" && Number.isFinite(x) ? x : null);
   const kq: Record<string, TaiChinhMa> = {};
@@ -870,15 +855,13 @@ export async function layTaiChinhToanThiTruong(): Promise<Record<string, TaiChin
     };
   }
   return kq;
-}
+});
 
 // ---- Tin công bố của doanh nghiệp (HOSE/HNX qua Mofi) ----
 
 export type TinDoanhNghiep = { ma: string; tieuDe: string; ngay: string; loai: string; mucDo: "cao" | "vua" | "thap" };
 
-export async function layTin(): Promise<{ capNhat: string; tin: TinDoanhNghiep[] }> {
-  "use cache: remote";
-  cacheLife("hours");
+export const layTin = luuChung("tin công bố", GIO, async (): Promise<{ capNhat: string; tin: TinDoanhNghiep[] }> => {
   const tho = await layJson<{
     meta: { asOf: string };
     news: Record<string, { title: string; at: string; tag?: { level?: string; kind?: string } }[]>;
@@ -894,7 +877,7 @@ export async function layTin(): Promise<{ capNhat: string; tin: TinDoanhNghiep[]
   );
   tin.sort((a, b) => b.ngay.localeCompare(a.ngay) || a.ma.localeCompare(b.ma));
   return { capNhat: tho.meta.asOf, tin };
-}
+});
 
 // ---- Hồ sơ doanh nghiệp: kết quả kinh doanh, vốn điều lệ, cổ tức theo năm (đồng) ----
 
@@ -998,12 +981,10 @@ export function layLogo(): Promise<Record<string, string>> {
   return layLogoLuu().catch(() => ({}));
 }
 
-async function layLogoLuu(): Promise<Record<string, string>> {
-  "use cache: remote";
-  cacheLife("days");
+const layLogoLuu = luuChung("logo", 24 * GIO, async (): Promise<Record<string, string>> => {
   const tho = await layJson<Record<string, { d: string; v: string }>>("tong-hop/logo.json");
   return Object.fromEntries(Object.entries(tho).map(([ma, x]) => [ma, `https://mofi.vn/logo/${ma}.${x.d}?v=${x.v}`]));
-}
+});
 
 // ---- Tổng quan ngành ngân hàng / chứng khoán (Mofi tổng hợp từ báo cáo tài chính, triệu đồng) ----
 
@@ -1024,14 +1005,13 @@ export function layTongQuanNganhTC(ro: "ngan-hang" | "chung-khoan"): Promise<Ton
 async function layTongQuanNganhTCLuu(ro: "ngan-hang" | "chung-khoan"): Promise<TongQuanNganhTC | null> {
   "use cache: remote";
   cacheLife("hours");
-  const r = await fetch(`https://mofi.vn/du-lieu/tong-quan-nganh-${ro}.json`, {
-    signal: AbortSignal.timeout(10000),
-    headers: { "user-agent": "FinloBot/1.0 (+https://www.finlo.id.vn)" },
-  });
-  if (r.status === 404) return null;
-  if (!r.ok) throw new Error(`Mofi tong-quan-nganh-${ro}: HTTP ${r.status}`);
-  const j = (await r.json()) as TongQuanNganhTC;
-  return { dungLuc: j.dungLuc, quy: j.quy, thanhVien: j.thanhVien };
+  const doc = async (r: Response) => {
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(`Mofi tong-quan-nganh-${ro}: HTTP ${r.status}`);
+    return (await r.json()) as TongQuanNganhTC;
+  };
+  const j = await tai(`https://mofi.vn/du-lieu/tong-quan-nganh-${ro}.json`, 10_000, doc, { headers: { "user-agent": UA_FINLO } });
+  return j && { dungLuc: j.dungLuc, quy: j.quy, thanhVien: j.thanhVien };
 }
 
 // Dư nợ cho vay theo nhóm nợ 1–5 của từng ngân hàng theo quý (thuyết minh báo cáo tài chính)

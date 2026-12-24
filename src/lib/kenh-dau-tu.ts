@@ -1,5 +1,6 @@
 // Chuỗi theo tháng của các kênh đầu tư, cùng tính bằng đồng để đặt cạnh nhau.
 import { cacheLife } from "next/cache";
+import { tai, UA_FINLO } from "@/lib/tai";
 import { layNenChiSo, layViMo } from "@/lib/mofi";
 import { OZ_MOI_LUONG, THANG, chuoi } from "@/lib/vang-dai-han";
 import { theoNam } from "@/lib/vang-vnd";
@@ -18,12 +19,11 @@ const TU = "2006-10"; // VN-Index của nguồn bắt đầu giữa tháng 9/200
 
 // Bitcoin đóng cửa tháng, từ khi Binance có cặp BTC/USDT (8/2017)
 async function layBtcThang(): Promise<Map<string, number>> {
-  const r = await fetch("https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1M&limit=1000", {
-    signal: AbortSignal.timeout(8000),
-    headers: { "user-agent": "FinloBot/1.0 (+https://www.finlo.id.vn)" },
-  });
-  if (!r.ok) throw new Error(`Binance HTTP ${r.status}`);
-  const d = (await r.json()) as [number, string, string, string, string][];
+  const doc = (r: Response) => {
+    if (!r.ok) throw new Error(`Binance HTTP ${r.status}`);
+    return r.json() as Promise<[number, string, string, string, string][]>;
+  };
+  const d = await tai("https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1M&limit=1000", 8000, doc, { headers: { "user-agent": UA_FINLO } });
   return new Map(d.map((k) => [new Date(k[0]).toISOString().slice(0, 7), Number(k[4])]));
 }
 

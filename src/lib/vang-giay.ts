@@ -1,6 +1,7 @@
 // Vàng giấy so với vàng thật: hợp đồng COMEX đọc thẳng từ CFTC (tự cập nhật mỗi tuần), các số còn lại nhập tay kèm ngày.
 import { cacheLife } from "next/cache";
 import duLieu from "@/data/vang-dai-han.json";
+import { tai, UA_FINLO } from "@/lib/tai";
 
 export const OZ_MOI_TAN = 32150.7466;
 
@@ -51,11 +52,8 @@ export function docCot(txt: string): { ngay: string; trieuOz: number } | null {
 }
 
 async function taiCot(duong: string) {
-  const res = await fetch(`https://www.cftc.gov/dea/${duong}`, {
-    headers: { "User-Agent": "FinloBot/1.0 (+https://www.finlo.id.vn)" },
-    signal: AbortSignal.timeout(10000),
-  });
-  return res.ok ? docCot(await res.text()) : null;
+  const chu = await tai(`https://www.cftc.gov/dea/${duong}`, 10_000, (r) => (r.ok ? r.text() : null), { headers: { "User-Agent": UA_FINLO } });
+  return chu == null ? null : docCot(chu);
 }
 
 export async function layHopDongComex(): Promise<HopDongComex> {

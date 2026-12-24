@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { BangMo, LuoiMo } from "@/components/KhungCho";
 import { soNguyen, tyDong, vonHoa } from "@/lib/dinh-dang";
@@ -44,6 +45,7 @@ function TieuDe({ nhan, ten, phu }: { nhan: string; ten: string; phu?: string })
 }
 
 async function NoiDung({ params }: { params: Promise<{ ma: string }> }) {
+  await connection(); // giá phải là số lúc mở trang, không dựng sẵn
   const ma = (await params).ma.toUpperCase();
   const [bangGia, coBan, hs, nganh] = await Promise.all([
     layBangGia(),

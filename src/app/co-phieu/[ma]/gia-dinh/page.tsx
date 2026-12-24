@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { GiaDinhDauTu } from "@/components/GiaDinhDauTu";
 import { BangMo, LuoiMo } from "@/components/KhungCho";
@@ -27,6 +28,7 @@ export default function TrangGiaDinh({ params }: PageProps<"/co-phieu/[ma]/gia-d
 }
 
 async function NoiDung({ params }: { params: Promise<{ ma: string }> }) {
+  await connection();
   const ma = (await params).ma.toUpperCase();
   const [nen, vni, ls] = await Promise.all([
     layNen(ma).catch(() => []),

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { BangMo } from "@/components/KhungCho";
 import { TaiChinh } from "@/components/TaiChinh";
@@ -20,6 +21,7 @@ export default function TrangTaiChinh({ params }: PageProps<"/co-phieu/[ma]/tai-
 }
 
 async function NoiDung({ params }: { params: Promise<{ ma: string }> }) {
+  await connection(); // giá phải là số lúc mở trang, không dựng sẵn
   const ma = (await params).ma.toUpperCase();
   const [bangGia, bc, hoSo, nganh] = await Promise.all([
     layBangGia(),

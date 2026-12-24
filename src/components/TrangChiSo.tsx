@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BieuDoNen } from "@/components/BieuDoNen";
@@ -28,6 +29,7 @@ function tuDauNam(nen: Nen[]) {
 }
 
 export async function TrangChiSo({ ma }: { ma: string }) {
+  await connection();
   const [tatCa, duLieu, pe] = await Promise.all([layChiSo(), layNenChiSo(ma), layPeThiTruong()]);
   if (!duLieu || duLieu.nen.length < 2) notFound();
   const { nen } = duLieu;

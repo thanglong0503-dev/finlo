@@ -2,12 +2,13 @@
 import { docBang, docSau, GOC_MOFI, hhmmCua, phutCua, type AnhSau, type SauTho } from "@/lib/bang-dien";
 import { layAnhChupBangTho, layBangGia } from "@/lib/mofi";
 import { layDanhSachKhac } from "@/lib/ro-ma";
+import { tai } from "@/lib/tai";
 
 async function laySau(ngay: string, san: string, hhmm: string, ro: string[]): Promise<AnhSau | null> {
   // File sổ lệnh có thể ghi trễ vài phút so với file giá
   for (let lui = 0; lui < 4; lui++) {
-    const res = await fetch(`${GOC_MOFI}/realtime/sau/${ngay}/${san}/${hhmmCua(phutCua(hhmm) - lui)}.json`, { signal: AbortSignal.timeout(8000) }).catch(() => null);
-    if (res?.ok) return docSau((await res.json()) as SauTho, ro);
+    const tho = await tai(`${GOC_MOFI}/realtime/sau/${ngay}/${san}/${hhmmCua(phutCua(hhmm) - lui)}.json`, 6000, (r) => (r.ok ? (r.json() as Promise<SauTho>) : null)).catch(() => null);
+    if (tho) return docSau(tho, ro);
   }
   return null;
 }

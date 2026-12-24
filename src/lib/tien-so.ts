@@ -2,13 +2,16 @@
 // chỉ số Mùa altcoin tự tính từ nến ngày Binance. Chỉ chạy phía máy chủ, có lưu đệm.
 
 import { cacheLife } from "next/cache";
+import { tai, UA_FINLO } from "@/lib/tai";
 
 const DAU = { "user-agent": "FinloBot/1.0 (+https://www.finlo.id.vn)", accept: "application/json" };
 
 async function layJson<T>(url: string): Promise<T> {
-  const r = await fetch(url, { headers: DAU, signal: AbortSignal.timeout(12000) });
-  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-  return (await r.json()) as T;
+  const doc = (r: Response) => {
+    if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+    return r.json() as Promise<T>;
+  };
+  return tai(url, 12_000, doc, { headers: DAU });
 }
 
 // Đồng ổn định giá và token bọc/đặt cọc: không tính vào bản đồ nhiệt, top tăng giảm, mùa altcoin
@@ -176,11 +179,7 @@ export function layKhoiBitcoin(): Promise<{ khoi: number; luc: number } | null> 
 async function layKhoiBitcoinLuu(): Promise<{ khoi: number; luc: number }> {
   "use cache: remote";
   cacheLife("hours");
-  const r = await fetch("https://mempool.space/api/blocks/tip/height", {
-    signal: AbortSignal.timeout(8000),
-    headers: { "user-agent": "FinloBot/1.0 (+https://www.finlo.id.vn)" },
-  });
-  const khoi = Number(await r.text());
-  if (!r.ok || !(khoi > 0)) throw new Error("mempool.space không trả độ cao khối");
+  const khoi = await tai("https://mempool.space/api/blocks/tip/height", 8000, async (r) => (r.ok ? Number(await r.text()) : 0), { headers: { "user-agent": UA_FINLO } });
+  if (!(khoi > 0)) throw new Error("mempool.space không trả độ cao khối");
   return { khoi, luc: Date.now() };
 }

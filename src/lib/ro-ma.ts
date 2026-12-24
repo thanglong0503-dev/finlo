@@ -1,5 +1,7 @@
 import { cacheLife } from "next/cache";
+import { luuChung } from "@/lib/luu-chung";
 import { layNganh } from "@/lib/mofi";
+import { tai } from "@/lib/tai";
 
 // Danh sách mã theo rổ chỉ số, ETF, chứng quyền và hợp đồng tương lai cho bộ lọc danh sách mã.
 // Rổ (VN30, VN100…) và danh mục ETF/chứng quyền: tệp danh sách hằng ngày của Mofi.
@@ -40,22 +42,24 @@ export type DanhSachKhac = {
 
 async function json<T>(url: string): Promise<T | null> {
   try {
-    const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(8000) });
-    return r.ok ? ((await r.json()) as T) : null;
+    return await tai(url, 8000, (r) => (r.ok ? (r.json() as Promise<T>) : null), { headers: UA });
   } catch {
     return null;
   }
 }
 
-// Tệp danh sách theo ngày: lùi tối đa 10 ngày (cuối tuần, nghỉ lễ không có tệp)
+// Tệp danh sách theo ngày: lùi tối đa 10 ngày (cuối tuần, nghỉ lễ không có tệp).
+// Có ngày tệp thiếu một vài rổ (24/12/2026 thiếu VN30): lấy bù từ ngày gần nhất còn đủ.
 async function layDanhSachNgay() {
   const homNay = new Date(Date.now() + 7 * 3600_000);
+  let kq: Record<string, string[]> = {};
   for (let lui = 0; lui < 10; lui++) {
     const d = new Date(homNay.getTime() - lui * 86400_000).toISOString().slice(0, 10);
     const ds = await json<{ ds: Record<string, string[]> }>(`${MOFI}/realtime/ds/${d}.json`);
-    if (ds?.ds) return ds.ds;
+    if (ds?.ds) kq = { ...ds.ds, ...kq };
+    if (Object.keys(TEN_RO).every((k) => kq[k]?.length)) break;
   }
-  return {};
+  return kq;
 }
 
 type GiaVps = {
@@ -85,10 +89,9 @@ const doiVps = (x: GiaVps, ten: string): MaKhac => {
   return { ma: x.sym, ten, gia, phanTram: x.lastPrice && x.r ? (x.lastPrice / x.r - 1) * 100 : null };
 };
 
-export async function layDanhSachKhac(): Promise<DanhSachKhac> {
-  "use cache: remote";
-  cacheLife("minutes");
+export const layDanhSachKhac = luuChung("rổ mã, ETF, chứng quyền", 60_000, async (): Promise<DanhSachKhac> => {
   const [ds, nganh] = await Promise.all([layDanhSachNgay(), layNganh().catch(() => null)]);
+  if (!Object.keys(ds).length) throw new Error("không có danh sách rổ nào"); // giữ bản gần nhất
   const etfMa = ds.hsx_e ?? [];
   const cqMa = ds.hsx_w ?? [];
   const [gia, phaiSinh] = await Promise.all([
@@ -128,7 +131,7 @@ export async function layDanhSachKhac(): Promise<DanhSachKhac> {
     chungQuyen,
     phaiSinh: phaiSinh.filter((x): x is MaKhac => x != null),
   };
-}
+});
 
 // Nến ngày cho mã không có trong dữ liệu cổ phiếu của Mofi: hợp đồng tương lai (Mofi) và ETF, chứng quyền (VPS)
 export async function layNenKhac(ma: string) {

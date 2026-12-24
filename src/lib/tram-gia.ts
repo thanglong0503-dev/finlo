@@ -5,11 +5,11 @@
 import { maHoaDong, type GoiGia } from "@/lib/gia-truc-tiep-chung";
 import { laNgayGiaoDich, ngayVN } from "@/lib/lich-nghi";
 import { docAnhChup, ghepAnhChup, layBangGiaGoc, type AnhChupTho } from "@/lib/mofi";
+import { tai, UA_FINLO } from "@/lib/tai";
 
 const CHU_KY = 10_000;
 const MO = 9 * 60 - 5; // vài phút biên trước 09:00 và sau 15:30 để lấy ảnh chụp đầu/cuối phiên
 const DONG = 15 * 60 + 35;
-const UA = "FinloBot/1.0 (+https://www.finlo.id.vn)";
 
 type Nghe = (tin: string) => void;
 type Tram = {
@@ -38,12 +38,8 @@ const tinSSE = (su: string, duLieu: unknown) => `event: ${su}\ndata: ${JSON.stri
 const hhmmCua = (phut: number) => `${String(Math.floor(phut / 60)).padStart(2, "0")}${String(phut % 60).padStart(2, "0")}`;
 
 async function taiAnh(ngay: string, hhmm: string): Promise<AnhChupTho | null> {
-  const res = await fetch(`https://data.mofi.vn/realtime/bang/${ngay}/${hhmm}.json`, {
-    cache: "no-store",
-    headers: { "User-Agent": UA },
-    signal: AbortSignal.timeout(8000),
-  }).catch(() => null);
-  return res?.ok ? ((await res.json()) as AnhChupTho) : null;
+  const doc = (r: Response) => (r.ok ? (r.json() as Promise<AnhChupTho>) : null);
+  return tai(`https://data.mofi.vn/realtime/bang/${ngay}/${hhmm}.json`, 8000, doc, { cache: "no-store", headers: { "User-Agent": UA_FINLO } }).catch(() => null);
 }
 
 async function phat(tho: AnhChupTho) {

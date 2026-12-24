@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { GiaoDichTienSo } from "@/components/GiaoDichTienSo";
 import { KhoiMo } from "@/components/KhungCho";
@@ -35,6 +36,7 @@ export default function TrangTienSo({ params }: PageProps<"/tai-san-so/[ma]">) {
 }
 
 async function NoiDung({ params }: { params: Promise<{ ma: string }> }) {
+  await connection();
   const ma = (await params).ma.toUpperCase();
   // Thông tin phụ (hạng, vốn hoá, tỷ giá) lỗi thì vẫn hiện phần realtime
   const [bang, vang] = await Promise.all([

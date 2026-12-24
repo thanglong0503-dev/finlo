@@ -5,6 +5,7 @@
 import { docKho, ghiKho, lamTron, SO_MA_TOI_THIEU } from "@/lib/kho-ngay";
 import { BAN_GOC } from "@/lib/kho-ngay-dong-bo";
 import { laNgayGiaoDich, ngayVN, PHUT_CHOT, phienChuaChot } from "@/lib/lich-nghi";
+import { layBangGia } from "@/lib/mofi";
 import { quetBatDay } from "@/lib/quet-bat-day";
 import { coAnhChotPhien, quetCuoiPhien } from "@/lib/quet-cuoi-phien";
 import { quetTinHieu } from "@/lib/quet-tin-hieu";
@@ -45,6 +46,9 @@ async function chay(phien: string) {
     tt.canTinHieu = tt.canBatDay = true;
   }
   if (phienChuaChot()) return; // quét tín hiệu cần giá đã chốt, để sau giờ đóng cửa
+  // Nguồn chập chờn thì bảng giá có thể là số cũ giữa phiên: chờ lượt sau
+  const p = (await layBangGia()).phien;
+  if (p?.ngay === phien && p.gio < "15:00") throw new Error(`bảng giá mới tới ${p.gio}`);
   let coMoi = false;
   if (tt.canTinHieu || ngayVN(tinHieu().ngay) < phien) {
     const kq = await quetTinHieu(NHE_TAY);

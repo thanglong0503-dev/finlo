@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { BangMo, LuoiMo } from "@/components/KhungCho";
 import { NutTheoDoi } from "@/components/NutTheoDoi";
@@ -9,6 +10,7 @@ import { layBangGia, layNganh } from "@/lib/mofi";
 import { tongHopNganh } from "@/lib/nganh";
 
 export async function generateMetadata({ params }: PageProps<"/nganh/[khoa]">): Promise<Metadata> {
+  await connection();
   const { khoa } = await params;
   const nganh = await layNganh();
   return { title: nganh.ten[khoa] ? `Ngành ${nganh.ten[khoa]}` : "Ngành" };
@@ -35,6 +37,7 @@ export default function TrangMotNganh({ params }: PageProps<"/nganh/[khoa]">) {
 }
 
 async function NoiDung({ params }: { params: Promise<{ khoa: string }> }) {
+  await connection();
   const { khoa } = await params;
   const [bangGia, nganh] = await Promise.all([layBangGia(), layNganh()]);
   const n = tongHopNganh(bangGia.coPhieu, nganh).find((x) => x.khoa === khoa);

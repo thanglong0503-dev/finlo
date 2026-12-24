@@ -2,6 +2,7 @@
 // Chỉ lấy tiêu đề, thời gian, ảnh đại diện và liên kết về bài gốc; tự gắn mã cổ phiếu được nhắc tới.
 
 import { cacheLife } from "next/cache";
+import { tai, UA_FINLO } from "@/lib/tai";
 
 export type ChuyenMuc = "thi-truong" | "doanh-nghiep" | "phan-tich";
 
@@ -45,9 +46,7 @@ export async function layBaoChi(dsMa: string[]): Promise<BaiBao[]> {
   const ketQua = await Promise.all(
     NGUON.map(async (n) => {
       try {
-        const r = await fetch(n.url, { signal: AbortSignal.timeout(8000), headers: { "user-agent": "FinloBot/1.0 (+https://www.finlo.id.vn)" } });
-        if (!r.ok) return [];
-        const xml = await r.text();
+        const xml = await tai(n.url, 8000, (r) => (r.ok ? r.text() : ""), { headers: { "user-agent": UA_FINLO } });
         return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 30).map(([, item]): BaiBao => {
           const tieuDe = the(item, "title");
           const moTa = the(item, "description");
@@ -78,12 +77,11 @@ export async function timTinTheoTuKhoa(tuKhoa: string): Promise<TinTimKiem[]> {
   "use cache: remote";
   cacheLife({ stale: 600, revalidate: 1800, expire: 7200 });
   const q = encodeURIComponent(`${tuKhoa} when:30d`);
-  const r = await fetch(`https://news.google.com/rss/search?q=${q}&hl=vi&gl=VN&ceid=VN:vi`, {
-    signal: AbortSignal.timeout(8000),
-    headers: { "user-agent": "FinloBot/1.0 (+https://www.finlo.id.vn)" },
-  });
-  if (!r.ok) throw new Error(`Google News ${r.status}`);
-  const xml = await r.text();
+  const doc = (r: Response) => {
+    if (!r.ok) throw new Error(`Google News ${r.status}`);
+    return r.text();
+  };
+  const xml = await tai(`https://news.google.com/rss/search?q=${q}&hl=vi&gl=VN&ceid=VN:vi`, 8000, doc, { headers: { "user-agent": UA_FINLO } });
   return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 15).map(([, item]) => {
     const nguon = the(item, "source");
     // Tiêu đề Google News có đuôi " - Tên báo": bỏ đi vì đã có cột nguồn

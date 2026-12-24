@@ -2,6 +2,7 @@ import finRating from "@/data/fin-rating.json";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { BieuDoNen } from "@/components/BieuDoNen";
 import { DongTin } from "@/components/BaoChiClient";
@@ -61,6 +62,7 @@ export default function TrangCoPhieu({ params }: PageProps<"/co-phieu/[ma]">) {
 }
 
 async function NoiDung({ params }: { params: Promise<{ ma: string }> }) {
+  await connection(); // giá phải là số lúc mở trang, không dựng sẵn
   const ma = (await params).ma.toUpperCase();
   const d = await layMaTomTat(ma);
   if (!d) notFound();

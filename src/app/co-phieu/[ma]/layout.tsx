@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { KhoiMo } from "@/components/KhungCho";
 import { NhanPhien } from "@/components/NhanPhien";
@@ -43,6 +44,7 @@ function DauTrangCho() {
 }
 
 async function DauTrang({ params }: { params: Promise<{ ma: string }> }) {
+  await connection(); // giá phải là số lúc mở trang, không dựng sẵn
   const ma = (await params).ma.toUpperCase();
   const d = await layMaTomTat(ma);
   if (!d) notFound();

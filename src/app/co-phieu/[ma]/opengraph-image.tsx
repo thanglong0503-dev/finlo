@@ -4,6 +4,7 @@ import { giaNghin, phanTram, thayDoi } from "@/lib/dinh-dang";
 import type { DongRating } from "@/lib/fin-rating";
 import { KICH_THUOC, KhungAnh, MAU, layPhong } from "@/lib/anh-chia-se";
 import { layBangGia } from "@/lib/mofi";
+import { connection } from "next/server";
 
 // Ảnh chia sẻ riêng cho từng mã (dùng cho mọi tab của mã): giá, thay đổi, Fin Rating và định giá
 export const alt = "Cổ phiếu trên Finlo";
@@ -30,6 +31,7 @@ function O({ nhan, giaTri, phu, mau }: { nhan: string; giaTri: string; phu?: str
 }
 
 export default async function AnhMa({ params }: { params: Promise<{ ma: string }> }) {
+  await connection(); // giá phải là số lúc mở trang, không dựng sẵn
   const ma = (await params).ma.toUpperCase();
   const [bangGia, phong] = await Promise.all([layBangGia().catch(() => null), layPhong()]);
   const cp = bangGia?.coPhieu.find((c) => c.ma === ma);
