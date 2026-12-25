@@ -265,29 +265,29 @@ export function ketLuanDay(kt: KetQuaDay, gt: GiaTriDay | null, ts = THAM_SO) {
 // Số liệu kiểm chứng đo một lần bằng cách chạy lại quy tắc trên lịch sử, không nhìn trước tương lai.
 // Lấy mẫu mỗi 20 phiên, chưa trừ phí; riêng dòng lệnh có cắt lỗ đã trừ phí và tính T+2,5.
 export const THONG_KE_BAT_DAY = {
-  ngayDo: "03/11/2026",
-  phamVi: "254 mã có giá trị giao dịch bình quân từ 2 tỷ đồng/phiên, tín hiệu từ 2022",
+  ngayDo: "25/12/2026",
+  phamVi: "246 mã có giá trị giao dịch bình quân từ 2 tỷ đồng/phiên, tín hiệu từ 2022",
   sauPhien: [
     {
       phien: 60,
-      moiMa: { tb: 0.2, tv: -1.6, duong: 45.3, xau10: -22.8, vuot: -1.4, thangVni: 40.4, n: 12038 },
-      vungRe: { tb: 4.8, tv: 1.2, duong: 52.5, xau10: -16.8, vuot: 0.4, thangVni: 43.0, n: 2139 },
-      xacNhan: { tb: -2.0, tv: -3.6, duong: 39.2, xau10: -17.2, vuot: -4.2, thangVni: 30.4, n: 181 },
+      moiMa: { tb: 0, tv: -1.8, duong: 44.8, xau10: -22.8, vuot: -1.3, thangVni: 40.8, n: 12387 },
+      vungRe: { tb: 3.9, tv: 0, duong: 49.9, xau10: -17.0, vuot: 0.4, thangVni: 42.6, n: 2210 },
+      xacNhan: { tb: -3.0, tv: -5.4, duong: 35.8, xau10: -17.5, vuot: -4.4, thangVni: 29.4, n: 187 },
     },
     {
       phien: 120,
-      moiMa: { tb: 1.3, tv: -1.9, duong: 46.3, xau10: -31.4, vuot: -2.7, thangVni: 38.1, n: 11319 },
-      vungRe: { tb: 11.0, tv: 4.1, duong: 57.0, xau10: -22.9, vuot: 1.8, thangVni: 44.2, n: 1873 },
-      xacNhan: { tb: -0.9, tv: -4.1, duong: 38.0, xau10: -25.7, vuot: -7.1, thangVni: 26.3, n: 137 },
+      moiMa: { tb: 1.0, tv: -2.2, duong: 45.6, xau10: -31.7, vuot: -2.6, thangVni: 38.5, n: 11702 },
+      vungRe: { tb: 9.7, tv: 3.4, duong: 54.9, xau10: -25.2, vuot: 1.7, thangVni: 44.2, n: 1917 },
+      xacNhan: { tb: -4.5, tv: -8.0, duong: 31.6, xau10: -30.2, vuot: -8.5, thangVni: 23.0, n: 152 },
     },
   ],
   theoNam: [
-    { nam: 2022, vungRe: 13.6, moiMa: -10.6 },
-    { nam: 2023, vungRe: 11.7, moiMa: 7.0 },
-    { nam: 2024, vungRe: -1.2, moiMa: 1.7 },
+    { nam: 2022, vungRe: 14.3, moiMa: -10.6 },
+    { nam: 2023, vungRe: 13.4, moiMa: 7.6 },
+    { nam: 2024, vungRe: -1.7, moiMa: 1.7 },
     { nam: 2025, vungRe: 10.5, moiMa: 4.9 },
-    { nam: 2026, vungRe: -7.0, moiMa: -5.0 },
+    { nam: 2026, vungRe: -8.0, moiMa: -5.6 },
   ],
-  lenhCatLo: { n: 193, tb: -2.6, thang: 28.0, thangTb: 10.6, thuaTb: -7.7, teNhat: -20.1 },
-  teNhatKhongCatLo: { vungRe: -89.5, xacNhan: -63.3 },
+  lenhCatLo: { n: 215, tb: -3.4, thang: 23.7, thangTb: 11.1, thuaTb: -7.9, teNhat: -20.1 },
+  teNhatKhongCatLo: { vungRe: -92.7, xacNhan: -63.3 },
 };

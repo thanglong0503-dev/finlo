@@ -6,7 +6,7 @@ import { BieuDoVangLs } from "@/components/vang/BieuDoVangLs";
 import type { NenCB } from "@/lib/chi-bao";
 import { mauTangGiam } from "@/lib/dinh-dang";
 import { ngayVN } from "@/lib/lich-nghi";
-import { chayThu, noiMachGia, QUY_TAC, soPhienBatThuong, tinHieuGiu, type KhoaQuyTac, type LenhThu } from "@/lib/thu-chien-luoc";
+import { chayThu, QUY_TAC, soPhienBatThuong, tinHieuGiu, type KhoaQuyTac, type LenhThu } from "@/lib/thu-chien-luoc";
 
 const KHOANG = [
   { nam: 3, nhan: "3 năm" },
@@ -54,7 +54,7 @@ export function ThuChienLuoc({ dau }: { dau: CaiDatThu }) {
     let bo = false;
     fetch(`/api/nen/${ma}`)
       .then((r) => (r.ok ? (r.json() as Promise<NenCB[]>) : null))
-      .then((nen) => !bo && setTaiVe({ ma, nen: nen?.length ? noiMachGia(nen) : null }))
+      .then((nen) => !bo && setTaiVe({ ma, nen: nen?.length ? nen : null }))
       .catch(() => !bo && setTaiVe({ ma, nen: null }));
     return () => {
       bo = true;

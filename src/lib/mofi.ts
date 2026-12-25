@@ -9,6 +9,7 @@ import type { BangTho } from "@/lib/bang-dien";
 import khoVang from "@/data/vang-trong-nuoc.json";
 import { docKho } from "@/lib/kho-ngay";
 import { luuChung } from "@/lib/luu-chung";
+import { noiMachGia } from "@/lib/noi-mach-gia";
 import { tai, UA_FINLO } from "@/lib/tai";
 
 const BASE = "https://data.mofi.vn";
@@ -491,14 +492,14 @@ export function ghepNenPhien(nen: Nen[], ngay: string | null | undefined, p: { g
 // Không cache từng mã: dùng khi quét hàng trăm mã một lượt, chỉ cache kết quả tổng hợp
 export async function layNenKhongCache(ma: string): Promise<Nen[]> {
   const d = await layJson<NenTho>(`spot/d/${encodeURIComponent(ma)}.json`);
-  return d.t.map((time, i) => ({
+  return noiMachGia(d.t.map((time, i) => ({
     time,
     open: d.o[i],
     high: d.h[i],
     low: d.l[i],
     close: d.c[i],
     volume: d.v[i],
-  }));
+  })));
 }
 
 // ---- Tài sản số: xếp hạng theo vốn hoá (nguồn CoinGecko qua Mofi) ----

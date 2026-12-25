@@ -60,21 +60,6 @@ export const QUY_TAC: QuyTac[] = [
   },
 ];
 
-// Mofi nối hai nguồn giá tại ngày này: phần trước chưa điều chỉnh các lần chia tách, cổ tức về sau, nên giá rơi giả
-// (TCB −35%, FPT −9,5%). Nhân lại phần trước cho liền mạch, coi như phiên đó mở cửa bằng giá đóng cửa phiên trước.
-const NGAY_NOI = Date.parse("2023-05-04T00:00:00+07:00") / 1000;
-
-export function noiMachGia(nen: NenCB[]): NenCB[] {
-  const j = nen.findIndex((x) => x.time >= NGAY_NOI);
-  const k = j > 0 ? nen[j].open / nen[j - 1].close : 1;
-  const nhan = k > 0 && Number.isFinite(k) ? k : 1;
-  return nen.map((x, i) => {
-    const h = i < j ? nhan : 1;
-    // Nguồn làm tròn lệch nên có nến giá cao nhất lại thấp hơn giá đóng cửa
-    return { ...x, open: x.open * h, close: x.close * h, high: Math.max(x.open, x.high, x.low, x.close) * h, low: Math.min(x.open, x.high, x.low, x.close) * h };
-  });
-}
-
 // Cuối mỗi phiên, quy tắc muốn đang giữ cổ phiếu (true) hay cầm tiền (false)
 export function tinHieuGiu(nen: NenCB[], khoa: KhoaQuyTac, a: number, b: number): boolean[] {
   const dong = nen.map((x) => x.close);

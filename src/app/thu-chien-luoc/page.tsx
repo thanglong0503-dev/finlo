@@ -26,7 +26,7 @@ export default function TrangThuChienLuoc({ searchParams }: PageProps<"/thu-chie
           <li>Quy tắc xét theo giá đóng cửa, mua bán ở giá mở cửa phiên sau. Mỗi lần mua dùng hết số tiền đang có, theo lô 100 cổ phiếu.</li>
           <li>Đã trừ phí 0,15% mỗi chiều, thuế bán 0,1% và 0,1% trượt giá. Mua xong hai phiên sau mới được bán (T+2). Phiên trắng bên bán hoặc trắng bên mua thì không khớp.</li>
           <li>Giá đã điều chỉnh, coi như cổ tức được mua thêm cổ phiếu. Tiền mặt lúc chờ không tính lãi.</li>
-          <li>Giá trước ngày 4/5/2023 được nhân lại cho liền mạch, có thể lệch khoảng 1% ở đúng ngày này.</li>
+          <li>Giá trước ngày 4/5/2023 được nhân lại cho liền mạch ở những mã bị lệch, sai số thường dưới 1%.</li>
           <li>Mã đã huỷ niêm yết không có trong danh sách, nên thử trên các mã còn lại thường cho kết quả đẹp hơn thực tế.</li>
         </ul>
         <p className="mt-3">Kết quả quá khứ không bảo đảm cho tương lai. Đây là công cụ tham khảo, không phải khuyến nghị mua bán. Dữ liệu giá từ Mofi.</p>
