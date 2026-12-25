@@ -3,9 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MENU } from "@/lib/menu";
+import { khopTen, locNgoai, thongTinSan } from "@/lib/nuoc-ngoai";
 
 type Ma = { ma: string; ten: string; san: string };
-type KetQua = { loai: "trang" | "ma"; href: string; chinh: string; phu: string; san?: string };
+type KetQua = { loai: "trang" | "ma" | "ngoai"; href: string; chinh: string; phu: string; san?: string };
 
 // Tải danh sách mã một lần cho cả phiên, dùng chung giữa các ô tìm kiếm
 let danhSach: Promise<Ma[]> | null = null;
@@ -77,8 +78,11 @@ export function TimMa({
       .sort((a, b) => a.diem - b.diem || a.m.ma.localeCompare(b.m.ma))
       .slice(0, 7)
       .map(({ m }): KetQua => ({ loai: "ma", href: `/co-phieu/${m.ma}`, chinh: m.ma, phu: m.ten, san: m.san }));
+    const dsNgoai = nenToi ? locNgoai(q, 3) : [];
+    const ngoai = dsNgoai.map((x): KetQua => ({ loai: "ngoai", href: `/co-phieu-nuoc-ngoai/${x.ma}`, chinh: x.ma, phu: x.ten, san: thongTinSan(x.san).ten }));
     // Gõ đúng mã thì mã lên trước, còn lại ưu tiên trang
-    return ma[0]?.chinh === TK ? [...ma, ...trang] : [...trang, ...ma];
+    if (ma[0]?.chinh === TK) return [...ma, ...ngoai, ...trang];
+    return khopTen(dsNgoai[0], q) ? [...ngoai, ...trang, ...ma] : [...trang, ...ma, ...ngoai];
   }, [q, ds, nenToi]);
 
   const den = (href: string) => {
@@ -144,7 +148,7 @@ export function TimMa({
               <li key={k.href}>
                 {(i === 0 || ketQua[i - 1].loai !== k.loai) && (
                   <p className="border-t border-vien px-3 pt-2 pb-1 text-[12px] font-medium text-chu-phu first:border-t-0">
-                    {k.loai === "trang" ? "Trang" : "Mã cổ phiếu"}
+                    {k.loai === "trang" ? "Trang" : k.loai === "ngoai" ? "Cổ phiếu nước ngoài" : "Mã cổ phiếu"}
                   </p>
                 )}
                 <button
@@ -153,7 +157,7 @@ export function TimMa({
                   onMouseEnter={() => setChon(i)}
                   className={`flex w-full items-baseline gap-2 px-3 py-2 text-left ${i === chon ? "bg-nhan-nhat" : ""}`}
                 >
-                  <span className={`shrink-0 font-semibold ${k.loai === "trang" ? "text-nhan" : "w-12"}`}>{k.chinh}</span>
+                  <span className={`shrink-0 font-semibold ${k.loai === "trang" ? "text-nhan" : "min-w-12"}`}>{k.chinh}</span>
                   <span className="truncate text-chu-phu">{k.phu}</span>
                   {k.san && <span className="ml-auto shrink-0 text-[11px] text-chu-phu">{k.san}</span>}
                 </button>

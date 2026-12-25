@@ -56,6 +56,7 @@ export default function TrangGioiThieu() {
         <ul>
           <li>Giá chứng khoán, chỉ số, báo cáo tài chính, tin doanh nghiệp, giao dịch nội bộ, lãi suất: kho dữ liệu Mofi (data.mofi.vn).</li>
           <li>Tài sản số: Binance, cập nhật theo thời gian thực.</li>
+          <li>Cổ phiếu nước ngoài: khung hiển thị của TradingView, giá trễ khoảng 15 phút hoặc giá cuối ngày.</li>
           <li>Giá vàng: tổng hợp từ các thương hiệu lớn và giá thế giới.</li>
         </ul>
         <p>Bảng giá cổ phiếu cập nhật mỗi phút trong giờ giao dịch nên có thể chậm hơn bảng điện của công ty chứng khoán vài chục giây.</p>

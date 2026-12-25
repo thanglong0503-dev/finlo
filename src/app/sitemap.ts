@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import finRating from "@/data/fin-rating.json";
 import { MENU } from "@/lib/menu";
+import { DS_NGOAI } from "@/lib/nuoc-ngoai";
 import { THUAT_NGU } from "@/lib/thuat-ngu";
 
 // Sơ đồ trang cho Google: các trang trong menu, trang của từng mã cổ phiếu và từ điển thuật ngữ.
@@ -18,6 +19,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       { url: `${GOC}/co-phieu/${m}/phan-tich`, lastModified: capNhat, changeFrequency: "weekly" as const, priority: 0.5 },
       { url: `${GOC}/co-phieu/${m}/fin-rating`, lastModified: capNhat, changeFrequency: "weekly" as const, priority: 0.5 },
     ]),
+    ...DS_NGOAI.map((x) => ({ url: `${GOC}/co-phieu-nuoc-ngoai/${x.ma}`, changeFrequency: "weekly" as const, priority: 0.4 })),
     ...THUAT_NGU.map((t) => ({ url: `${GOC}/thuat-ngu/${t.slug}`, changeFrequency: "monthly" as const, priority: 0.4 })),
   ];
 }
