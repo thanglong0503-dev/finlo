@@ -55,7 +55,7 @@ export default function TrangGioiThieu() {
       <Muc tieuDe="Nguồn dữ liệu">
         <ul>
           <li>Giá chứng khoán, chỉ số, báo cáo tài chính, tin doanh nghiệp, giao dịch nội bộ, lãi suất: kho dữ liệu Mofi (data.mofi.vn).</li>
-          <li>Tài sản số: Binance, cập nhật theo thời gian thực.</li>
+          <li>Tài sản số: Binance, cập nhật theo thời gian thực; phí funding lấy thêm từ OKX, Bybit, Bitget, Gate, Hyperliquid.</li>
           <li>Cổ phiếu nước ngoài: khung hiển thị của TradingView, giá trễ khoảng 15 phút hoặc giá cuối ngày.</li>
           <li>Giá vàng: tổng hợp từ các thương hiệu lớn và giá thế giới.</li>
         </ul>

@@ -23,6 +23,7 @@ import {
 } from "lightweight-charts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ThanhChiBao, thamSoCua, useChiBaoDangBat, useThamSoChiBao } from "@/components/bieu-do/ChiBaoChon";
+import { ThanhTua } from "@/components/bieu-do/ThanhTua";
 import { VeHinh } from "@/components/bieu-do/VeHinh";
 import { VungGiuaHaiDuong } from "@/components/bieu-do/VungGiuaHaiDuong";
 import { dungDuoc, TIM_CHI_BAO, type ChiBao, type DinhDang, type NguCanh } from "@/lib/bo-chi-bao";
@@ -109,6 +110,10 @@ const mauCss = (ten: string) => getComputedStyle(document.documentElement).getPr
 const duong = (nen: NenCB[], gt: Chuoi) =>
   nen.flatMap((x, i) => (gt[i] == null ? [] : [{ time: x.time as UTCTimestamp, value: gt[i] as number }]));
 
+// Mức giá kẻ ngang trên biểu đồ (giá vào lệnh, cắt lỗ, chốt lời…)
+export type MucNgang = { gia: number; mau: string; nhan: string };
+const KHONG_MUC: MucNgang[] = [];
+
 type ChuThich = {
   nen: NenCB;
   phanTram: number | null;
@@ -125,6 +130,7 @@ export function BieuDoTuongTac({
   khiCoNen,
   phienCK = null,
   gon = false,
+  mucNgang = KHONG_MUC,
 }: {
   nguon: Nguon;
   ma: string;
@@ -133,6 +139,7 @@ export function BieuDoTuongTac({
   phienCK?: { ngay: string; gia: number; thamChieu: number | null; khoiLuong: number } | null;
   // Bản gọn cho lưới nhiều biểu đồ: thanh chỉ báo dùng chung đặt ở trên lưới, bỏ công cụ vẽ và vài nút phụ
   gon?: boolean;
+  mucNgang?: MucNgang[];
 }) {
   const khiCoNenRef = useRef(khiCoNen);
   useEffect(() => {
@@ -173,6 +180,12 @@ export function BieuDoTuongTac({
   const veLai = useRef<((nen: NenCB[]) => void) | null>(null);
   const nenHienTai = useRef<NenCB[]>([]);
   const coMoi = useRef(false);
+  // Tua lại: chỉ vẽ `tua` cây nến đầu, phần sau giấu đi. null là xem bình thường.
+  // Giữ song song trong ref để các nhịp cập nhật giá trực tiếp biết mà đứng yên.
+  const [tua, setTua] = useState<number | null>(null);
+  const tuaRef = useRef<number | null>(null);
+  const [vaoThu, setVaoThu] = useState<MucNgang | null>(null); // giá mua thử lúc tua
+  const nenDangXem = useCallback(() => (tuaRef.current == null ? nenHienTai.current : nenHienTai.current.slice(0, tuaRef.current)), []);
   // Vùng đang xem, gắn với bộ dữ liệu đã dùng để vẽ (đổi mã/khung thì không áp lại vùng cũ)
   const khoangXem = useRef<{ duLieu: NenCB[]; khoa: string; vung: LogicalRange | null } | null>(null);
 
@@ -184,6 +197,13 @@ export function BieuDoTuongTac({
     setNenGoc(null);
     setLoi(null);
     setChuThich(null);
+  }
+  // Có bộ nến mới (đổi mã, đổi khung) thì thoát tua lại
+  const [nenTruoc, setNenTruoc] = useState(nenGoc);
+  if (nenTruoc !== nenGoc) {
+    setNenTruoc(nenGoc);
+    setTua(null);
+    setVaoThu(null);
   }
 
   // ---- Tải lịch sử nến ----
@@ -213,6 +233,7 @@ export function BieuDoTuongTac({
               }));
         if (nen.length === 0) return Promise.reject("rong");
         nenHienTai.current = nen;
+        tuaRef.current = null;
         setNenGoc(nen);
         setLoi(null);
         khiCoNenRef.current?.(nen);
@@ -540,7 +561,7 @@ export function BieuDoTuongTac({
       moc.sort((a, b) => (a.time as number) - (b.time as number));
       dauMoc.setMarkers(moc);
     };
-    ve(nenHienTai.current);
+    ve(nenDangXem());
     veLai.current = ve;
     capNhatNhanh.current =
       chuKy === "D" && kieu !== "ha"
@@ -586,7 +607,38 @@ export function BieuDoTuongTac({
       capNhatNhanh.current = null;
       setThanhVe(null);
     };
-  }, [nenGoc, chiBao, bangTs, giaoDien, nguon, giaTriCuaMa, noiBoCuaMa, phaiSinhCuaMa, kieu, chuKy, thangLog, hienSuKien]);
+  }, [nenGoc, chiBao, bangTs, giaoDien, nguon, giaTriCuaMa, noiBoCuaMa, phaiSinhCuaMa, kieu, chuKy, thangLog, hienSuKien, nenDangXem]);
+
+  // Các mức giá kẻ ngang; biểu đồ dựng lại thì kẻ lại
+  const seriesGia = thanhVe?.series;
+  useEffect(() => {
+    if (!seriesGia) return;
+    const ke = [...mucNgang, ...(vaoThu ? [vaoThu] : [])].map((m) =>
+      seriesGia.createPriceLine({ price: m.gia, color: mauCss(m.mau), lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: true, title: m.nhan }),
+    );
+    return () => {
+      // Biểu đồ đã gỡ thì đường kẻ cũng mất theo
+      if (nenSeries.current === seriesGia) for (const k of ke) seriesGia.removePriceLine(k);
+    };
+  }, [seriesGia, mucNgang, vaoThu, giaoDien]);
+
+  const datTua = useCallback(
+    (i: number | null) => {
+      const ds = nenHienTai.current;
+      tuaRef.current = i == null ? null : Math.min(Math.max(i, 1), ds.length);
+      setTua(tuaRef.current);
+      setChuThich(null);
+      const ts = bieuDo.current?.timeScale();
+      const vung = ts?.getVisibleLogicalRange();
+      veLai.current?.(nenDangXem());
+      if (!ts || !vung) return;
+      // Giữ độ phóng to, đưa cây nến cuối đang thấy về gần mép phải
+      const cuoiMoi = gopNen(nenDangXem(), chuKy).length;
+      const rong = Math.min(vung.to - vung.from, 400);
+      ts.setVisibleLogicalRange({ from: cuoiMoi + 5 - rong, to: cuoiMoi + 5 });
+    },
+    [nenDangXem, chuKy],
+  );
 
   // ---- Tiền số: nến realtime ----
   const nhanTin = useCallback((_: string, duLieu: unknown) => {
@@ -595,6 +647,8 @@ export function BieuDoTuongTac({
     const ds = nenHienTai.current;
     if (ds.length && ds[ds.length - 1].time === moi.time) ds[ds.length - 1] = moi;
     else if (!ds.length || moi.time > ds[ds.length - 1].time) ds.push(moi);
+    // Đang tua lại thì chỉ cất nến mới, không vẽ
+    if (tuaRef.current != null) return;
     // Nến cập nhật ngay; chỉ báo tính lại theo nhịp bên dưới
     capNhatNhanh.current?.(moi);
     coMoi.current = true;
@@ -631,6 +685,7 @@ export function BieuDoTuongTac({
       };
       ds.push(moi);
     } else return;
+    if (tuaRef.current != null) return;
     capNhatNhanh.current?.(moi);
     coMoi.current = true;
   }, [nguon, phienCK, nenGoc]);
@@ -640,30 +695,32 @@ export function BieuDoTuongTac({
     const id = setInterval(() => {
       if (!coMoi.current || !veLai.current) return;
       coMoi.current = false;
-      veLai.current(nenHienTai.current);
+      veLai.current(nenDangXem());
     }, 2000);
     return () => clearInterval(id);
-  }, []);
+  }, [nenDangXem]);
 
   const datKhoang = (ngay: number) => {
     const chart = bieuDo.current;
-    const ds = nenHienTai.current;
+    const ds = nenDangXem();
     if (!chart || !ds.length) return;
     if (ngay === 0) return chart.timeScale().fitContent();
     const cuoi = ds[ds.length - 1].time;
     chart.timeScale().setVisibleRange({ from: (cuoi - ngay * 86400) as UTCTimestamp, to: cuoi as UTCTimestamp });
   };
 
+  // Khi tua lại, mọi con số tóm tắt cũng chỉ được dùng phần nến đã hiện
+  const nenXem = useMemo(() => (nenGoc && tua != null ? nenGoc.slice(0, tua) : nenGoc), [nenGoc, tua]);
   const soKhungPhu = chiBao.filter((c) => c.khung === "rieng").length;
   // Tóm tắt FL Giá trị cho dòng chú thích trên biểu đồ
   const tomTatGiaTri = useMemo(
-    () => (batGiaTri && nenGoc && giaTriCuaMa ? flGiaTri(nenGoc, giaTriCuaMa.moc) : null),
-    [batGiaTri, nenGoc, giaTriCuaMa],
+    () => (batGiaTri && nenXem && giaTriCuaMa ? flGiaTri(nenXem, giaTriCuaMa.moc) : null),
+    [batGiaTri, nenXem, giaTriCuaMa],
   );
   // Câu tóm tắt kiểu "giá hôm nay thấp hơn X% số ngày trong N năm qua" cho FL Giá trị
   const camNhanGiaTri = useMemo(() => {
     const g = tomTatGiaTri;
-    if (!g || g.diem == null || g.boiNay == null || g.neoNay == null || !nenGoc) return null;
+    if (!g || g.diem == null || g.boiNay == null || g.neoNay == null || !nenXem) return null;
     const re = g.diem < 50;
     return {
       re,
@@ -673,15 +730,15 @@ export function BieuDoTuongTac({
       nhom: g.nhom,
       boiNay: g.boiNay,
       neoNay: g.neoNay,
-      gia: nenGoc[nenGoc.length - 1].close,
+      gia: nenXem[nenXem.length - 1].close,
       muc: g.muc.map((m) => ({ ten: m.ten, p: m.p, boi: m.boi })),
     };
-  }, [tomTatGiaTri, nenGoc]);
-  const cuoi = nenGoc?.[nenGoc.length - 1];
+  }, [tomTatGiaTri, nenXem]);
+  const cuoi = nenXem?.[nenXem.length - 1];
   const hien = chuThich ?? (cuoi ? { nen: cuoi, phanTram: null, gt: [] } : null);
 
   const boiSo = useMemo(() => {
-    if (nguon !== "ck" || !nenGoc || !giaTriCuaMa?.moc.length) return null;
+    if (nguon !== "ck" || !nenXem || !giaTriCuaMa?.moc.length) return null;
     const moc = [...giaTriCuaMa.moc].sort((a, b) => a.tu - b.tu);
     const neoTai = (t: number) => {
       let j = -1;
@@ -692,14 +749,14 @@ export function BieuDoTuongTac({
     const theoPB = true;
     const lichSu: number[] = [];
     let j = -1;
-    for (const x of nenGoc) {
+    for (const x of nenXem) {
       while (j + 1 < moc.length && moc[j + 1].tu <= x.time) j++;
       const neo = j >= 0 ? (theoPB ? moc[j].bvps : moc[j].eps) : null;
       if (neo && neo > 0) lichSu.push(x.close / neo);
     }
     lichSu.sort((a, b) => a - b);
     return { theoPB, neoTai, lichSu };
-  }, [nguon, nenGoc, giaTriCuaMa]);
+  }, [nguon, nenXem, giaTriCuaMa]);
 
   // Khung thông tin tại cây nến đang rê: P/E, P/B, ROE, nắm giữ tới nay, rẻ/đắt so với lịch sử
   const theNen = (() => {
@@ -801,7 +858,20 @@ export function BieuDoTuongTac({
         >
           Sự kiện
         </button>
-        {nguon === "ts" && <TrangThaiKetNoi trangThai={trangThai} />}
+        {!gon && nenGoc && nenGoc.length > 60 && (
+          <button
+            onClick={() => {
+              setVaoThu(null);
+              datTua(tua == null ? nenGoc.length - Math.min(250, Math.floor(nenGoc.length * 0.4)) : null);
+            }}
+            aria-pressed={tua != null}
+            title="Quay về quá khứ rồi cho nến chạy lại từng cây, tập đọc biểu đồ khi chưa biết phía sau"
+            className={`h-8 rounded-full px-3 text-[12px] font-semibold ${tua != null ? "bg-chu text-nen" : "text-chu-phu hover:bg-nen-noi hover:text-chu"}`}
+          >
+            Tua lại
+          </button>
+        )}
+        {nguon === "ts" && tua == null && <TrangThaiKetNoi trangThai={trangThai} />}
         <div className="ml-auto flex items-center gap-1">
           {nguon === "ck" && !gon && <span className="mr-2 hidden text-[12px] text-chu-phu xl:inline">Giá nghìn đồng</span>}
           <button onClick={chupAnh} title="Chụp ảnh biểu đồ" aria-label="Chụp ảnh biểu đồ" className={nutCC}>
@@ -818,6 +888,17 @@ export function BieuDoTuongTac({
         </div>
       </div>
 
+      {tua != null && nenGoc && (
+        <ThanhTua
+          key={`${nguon}:${ma}:${khung}`}
+          nen={nenGoc}
+          viTri={tua}
+          coGio={nguon === "ts" && khung !== "1d"}
+          giaHien={giaHien}
+          datViTri={datTua}
+          datMucVao={setVaoThu}
+        />
+      )}
       {!gon && <ThanhChiBao coPhieu={nguon === "ck"} />}
       {khongCoPhaiSinh && (
         <p className="border-b border-vien px-3 py-1.5 text-[12px] text-chu-phu">

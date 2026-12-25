@@ -24,6 +24,15 @@ export default function TrangTaiSanSo() {
           <Link href="/tai-san-so/phai-sinh" className="h-9 rounded-full bg-nen-phu px-4 leading-9 font-semibold hover:bg-nen-noi">
             Phái sinh: funding, thanh lý →
           </Link>
+          <Link href="/tai-san-so/funding" className="h-9 rounded-full bg-nen-phu px-4 leading-9 font-semibold hover:bg-nen-noi">
+            So phí funding →
+          </Link>
+          <Link href="/tai-san-so/so-lenh" className="h-9 rounded-full bg-nen-phu px-4 leading-9 font-semibold hover:bg-nen-noi">
+            Bản đồ sổ lệnh →
+          </Link>
+          <Link href="/tai-san-so/giao-dich-thu" className="h-9 rounded-full bg-nen-phu px-4 leading-9 font-semibold hover:bg-nen-noi">
+            Giao dịch thử →
+          </Link>
           <Link href="/tai-san-so/ca-map" className="h-9 rounded-full bg-nen-phu px-4 leading-9 font-semibold hover:bg-nen-noi">
             Theo dõi cá mập →
           </Link>

@@ -54,7 +54,7 @@ const CAY: Omit<NhomMenu, "trang">[] = [
       {
         ten: "Biểu đồ và so sánh",
         trang: [
-          { href: "/bieu-do", nhan: "Biểu đồ kỹ thuật", moTa: "Chỉ báo kỹ thuật và chỉ báo riêng FL của Finlo", tuKhoa: "bieu do chart chi bao ky thuat" },
+          { href: "/bieu-do", nhan: "Biểu đồ kỹ thuật", moTa: "Chỉ báo kỹ thuật, chỉ báo riêng FL của Finlo, tua lại quá khứ", tuKhoa: "bieu do chart chi bao ky thuat tua lai replay phat lai tap doc bieu do" },
           { href: "/bieu-do/nhieu", nhan: "Nhiều biểu đồ", moTa: "Xem cùng lúc tới 6 mã cổ phiếu, tiền số", tuKhoa: "nhieu bieu do multi chart so sanh luoi" },
           { href: "/so-sanh-kenh", nhan: "So sánh kênh đầu tư", moTa: "Vàng, VN-Index, tiết kiệm, USD, Bitcoin: cùng số tiền thì nay còn bao nhiêu", tuKhoa: "so sanh kenh dau tu vang chung khoan tiet kiem usd bitcoin lam phat nen dau tu gi kich ban ai" },
           { href: "/so-sanh", nhan: "So sánh mã", moTa: "Chồng tối đa 5 mã và chỉ số theo % thay đổi", tuKhoa: "so sanh nhieu ma hieu suat compare" },
@@ -84,6 +84,9 @@ const CAY: Omit<NhomMenu, "trang">[] = [
         trang: [
           { href: "/tai-san-so", nhan: "Tài sản số", moTa: "Bitcoin, Ethereum, sổ lệnh realtime", tuKhoa: "tien so crypto bitcoin btc eth" },
           { href: "/tai-san-so/phai-sinh", nhan: "Phái sinh tiền số", moTa: "Funding, Open Interest, Long/Short, thanh lý", tuKhoa: "phai sinh futures funding open interest long short thanh ly liquidation" },
+          { href: "/tai-san-so/funding", nhan: "So phí funding", moTa: "Giữ Long hay Short ở sàn nào rẻ hơn: Binance, OKX, Bybit, Bitget, Gate, Hyperliquid", tuKhoa: "so sanh funding rate cac san phi qua dem okx bybit bitget gate hyperliquid chenh lech arbitrage" },
+          { href: "/tai-san-so/so-lenh", nhan: "Bản đồ sổ lệnh", moTa: "Lệnh chờ mua, chờ bán lớn nằm ở giá nào, đứng đó bao lâu", tuKhoa: "ban do nhiet so lenh order book heatmap tuong mua tuong ban lenh cho bitcoin" },
+          { href: "/tai-san-so/giao-dich-thu", nhan: "Giao dịch thử", moTa: "Tập mua bán bằng 10.000 USDT ảo theo giá thật, có đòn bẩy, cắt lỗ, chốt lời", tuKhoa: "giao dich thu tien ao paper trading demo tap mua ban don bay long short gia lap" },
           { href: "/tai-san-so/ca-map", nhan: "Theo dõi cá mập", moTa: "Bitcoin chuyển lớn, lệnh lớn trên Binance", tuKhoa: "ca map whale vi lon giao dich lon bitcoin dong tien" },
         ],
       },
