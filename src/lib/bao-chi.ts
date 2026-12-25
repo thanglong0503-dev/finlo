@@ -2,6 +2,7 @@
 // Chỉ lấy tiêu đề, thời gian, ảnh đại diện và liên kết về bài gốc; tự gắn mã cổ phiếu được nhắc tới.
 
 import { cacheLife } from "next/cache";
+import { luuChung } from "@/lib/luu-chung";
 import { tai, UA_FINLO } from "@/lib/tai";
 
 export type ChuyenMuc = "thi-truong" | "doanh-nghiep" | "phan-tich";
@@ -40,34 +41,43 @@ const the = (item: string, ten: string) => {
 const BO_QUA = new Set(["CEO", "HCM", "VND", "USD", "GDP", "CPI", "ETF", "IPO", "FDI", "VAT", "NHNN", "HOSE", "HNX", "TTCK", "CTCK", "BĐS", "KCN", "ESG", "AGM", "EPS", "ROE", "TOP", "SJC", "API", "APP", "VIP", "SME", "TCT", "UBND", "QĐ", "HĐQT", "NĐT", "VNI", "PGS", "IMF", "FED", "OPEC"]);
 
 export async function layBaoChi(dsMa: string[]): Promise<BaiBao[]> {
-  "use cache: remote";
-  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
   const coMa = new Set(dsMa);
+  return (await layBaiBao()).map((b) => ({ ...b, ma: b.ma.filter((m) => coMa.has(m)).slice(0, 5) }));
+}
+
+const tinCu = new Map<string, BaiBao[]>(); // báo nào chập chờn thì dùng tin lần trước của báo đó
+
+// Ở đây ma là mọi cụm 3 chữ in hoa; layBaoChi mới lọc theo danh sách mã
+const layBaiBao = luuChung("tin báo chí", 15 * 60_000, async (): Promise<BaiBao[]> => {
   const ketQua = await Promise.all(
     NGUON.map(async (n) => {
       try {
         const xml = await tai(n.url, 8000, (r) => (r.ok ? r.text() : ""), { headers: { "user-agent": UA_FINLO } });
-        return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 30).map(([, item]): BaiBao => {
+        const bai = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 30).map(([, item]): BaiBao => {
           const tieuDe = the(item, "title");
           const moTa = the(item, "description");
           const anh = moTa.match(/<img[^>]+src="([^"]+)"/)?.[1] ?? item.match(/<enclosure[^>]+url="([^"]+)"/)?.[1] ?? null;
           const chu = `${tieuDe} ${moTa.replace(/<[^>]+>/g, " ")}`;
-          const ma = [...new Set(chu.match(/\b[A-Z][A-Z0-9]{2}\b/g) ?? [])].filter((m) => coMa.has(m) && !BO_QUA.has(m)).slice(0, 5);
+          const ma = [...new Set(chu.match(/\b[A-Z][A-Z0-9]{2}\b/g) ?? [])].filter((m) => !BO_QUA.has(m));
           // Một số báo ghi năm 2 chữ số ("29 Oct 26"): đổi thành 4 chữ số để đọc đúng
           const luc = new Date(the(item, "pubDate").replace(/(\d{1,2} [A-Za-z]{3}) (\d{2}) /, "$1 20$2 "));
           return { tieuDe, link: the(item, "link"), luc: Number.isNaN(luc.getTime()) ? "" : luc.toISOString(), nguon: n.ten, muc: n.muc, anh, ma };
         });
+        if (bai.length) tinCu.set(n.url, bai);
+        return bai.length ? bai : (tinCu.get(n.url) ?? []);
       } catch {
-        return [];
+        return tinCu.get(n.url) ?? [];
       }
     }),
   );
   const daCo = new Set<string>();
-  return ketQua
+  const tatCa = ketQua
     .flat()
     .filter((b) => b.tieuDe && b.link && !daCo.has(b.link) && daCo.add(b.link))
     .sort((a, b) => b.luc.localeCompare(a.luc));
-}
+  if (!tatCa.length) throw new Error("không báo nào trả lời"); // để lượt sau thử lại
+  return tatCa;
+});
 
 // Tìm tin theo từ khoá (tên người, công ty, chủ đề) qua RSS tìm kiếm công khai của Google News, dùng cho Hỏi Finlo.
 // RSS chuyên mục ở trên chỉ có vài chục bài mới nhất nên thường không có tin về một người hay sự kiện cụ thể.

@@ -54,14 +54,14 @@ async function TongQuan() {
   if (!tt) return null;
   const theAltcoin = (
     <Suspense fallback={<TheMuaAltcoin altcoin={null} dangTai />}>
-      <MuaAltcoin dsMa={tt.coin.map((c) => c.ma)} />
+      <MuaAltcoin />
     </Suspense>
   );
   return <TongQuanTienSo tt={tt} tamLy={tamLy} theAltcoin={theAltcoin} />;
 }
 
-async function MuaAltcoin({ dsMa }: { dsMa: string[] }) {
-  return <TheMuaAltcoin altcoin={await layMuaAltcoin(dsMa).catch(() => null)} />;
+async function MuaAltcoin() {
+  return <TheMuaAltcoin altcoin={await layMuaAltcoin()} />;
 }
 
 async function NoiDung() {

@@ -6,11 +6,11 @@ import { type GiaoDichLon, type KieuGiaoDich, NGUONG_BTC, phanLoai, soChuyenThat
 // Trình duyệt nghe thẳng Blockchain.com (giao dịch BTC chưa xác nhận) và Binance Futures (lệnh khớp), không qua máy chủ Finlo
 const so = (x: number, chuSo = 0) => x.toLocaleString("vi-VN", { maximumFractionDigits: chuSo, minimumFractionDigits: chuSo });
 const usdGon = (x: number) => (x >= 1e9 ? `$${so(x / 1e9, 2)} tỷ` : x >= 1e6 ? `$${so(x / 1e6, 2)} triệu` : `$${so(x / 1e3, 0)} nghìn`);
-const gio = (luc: number) => new Date(luc).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const gio = (luc: number) => new Date(luc).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Ho_Chi_Minh" });
 const ngayGio = (luc: number) => {
-  const d = new Date(luc);
-  const hai = (x: number) => String(x).padStart(2, "0");
-  return `${hai(d.getDate())}/${hai(d.getMonth() + 1)} ${hai(d.getHours())}:${hai(d.getMinutes())}`;
+  // Luôn theo giờ Việt Nam: máy chủ chạy giờ UTC, để theo giờ máy thì chữ dựng sẵn khác chữ trên trình duyệt và React báo lỗi
+  const s = new Date(luc + 7 * 3600_000).toISOString();
+  return `${s.slice(8, 10)}/${s.slice(5, 7)} ${s.slice(11, 16)}`;
 };
 
 const KIEU: Record<KieuGiaoDich, { ten: string; moTa: string }> = {

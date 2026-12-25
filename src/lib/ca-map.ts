@@ -1,7 +1,7 @@
 // Giao dịch Bitcoin lớn trong các khối gần đây (mempool.space). Chưa gắn nhãn ví (sàn, quỹ…): dữ liệu nhãn đều là dịch vụ trả phí.
 // "Số chuyển thật" = tổng đầu ra gửi tới địa chỉ KHÔNG nằm trong đầu vào, để loại phần tiền thừa trả về chính ví gửi.
 
-import { cacheLife } from "next/cache";
+import { luuChung } from "@/lib/luu-chung";
 import { tai } from "@/lib/tai";
 import { type GiaoDichLon, NGUONG_BTC, phanLoai, soChuyenThat } from "@/lib/ca-map-chung";
 
@@ -22,37 +22,41 @@ type TxDayDu = {
   vout: { scriptpubkey_address?: string; value: number }[];
 };
 
-// Một khối đã xác nhận không đổi nữa: lưu đệm lâu theo hash
+const SO_KHOI = 6;
+const khoiXong = new Map<string, GiaoDichLon[]>(); // một khối đã xác nhận không đổi nữa: hỏi một lần rồi giữ theo hash
+
 async function giaoDichLonTrongKhoi(hash: string, cao: number, luc: number): Promise<GiaoDichLon[]> {
-  "use cache: remote";
-  cacheLife("max");
+  const co = khoiXong.get(hash);
+  if (co) return co;
   const tom = await nap<{ txid: string; value: number }[]>(`/v1/block/${hash}/summary`);
   // Chỉ mở chi tiết 30 giao dịch có tổng đầu ra lớn nhất để tiết kiệm request
   const ung = tom.slice(1).filter((x) => x.value >= NGUONG_BTC * 1e8).sort((a, b) => b.value - a.value).slice(0, 30);
   const kq: GiaoDichLon[] = [];
+  let thieu = false;
   for (const u of ung) {
     const tx = await nap<TxDayDu>(`/tx/${u.txid}`).catch(() => null);
-    if (!tx) continue;
+    if (!tx) {
+      thieu = true;
+      continue;
+    }
     const btc = soChuyenThat(
       tx.vin.map((v) => v.prevout?.scriptpubkey_address),
       tx.vout.map((o) => ({ diaChi: o.scriptpubkey_address, sat: o.value })),
     );
     if (btc >= NGUONG_BTC) kq.push({ txid: tx.txid, khoi: cao, luc: luc * 1000, btc, vao: tx.vin.length, ra: tx.vout.length, kieu: phanLoai(tx.vin.length, tx.vout.length) });
   }
+  if (!thieu) khoiXong.set(hash, kq);
   return kq;
 }
 
-export async function layCaMapBtc(soKhoi = 6): Promise<{ khoi: { cao: number; luc: number }[]; giaoDich: GiaoDichLon[] } | null> {
-  "use cache: remote";
-  cacheLife({ stale: 60, revalidate: 120, expire: 900 });
-  try {
-    const khoi = (await nap<{ id: string; height: number; timestamp: number }[]>("/v1/blocks")).slice(0, soKhoi);
-    const theoKhoi = await Promise.all(khoi.map((k) => giaoDichLonTrongKhoi(k.id, k.height, k.timestamp).catch(() => [])));
-    return {
-      khoi: khoi.map((k) => ({ cao: k.height, luc: k.timestamp * 1000 })),
-      giaoDich: theoKhoi.flat().sort((a, b) => b.luc - a.luc || b.btc - a.btc),
-    };
-  } catch {
-    return null;
-  }
-}
+export const layCaMapBtc = () => layCaMapLuu().catch(() => null);
+
+const layCaMapLuu = luuChung("cá mập Bitcoin", 2 * 60_000, async (): Promise<{ khoi: { cao: number; luc: number }[]; giaoDich: GiaoDichLon[] }> => {
+  const khoi = (await nap<{ id: string; height: number; timestamp: number }[]>("/v1/blocks")).slice(0, SO_KHOI);
+  const theoKhoi = await Promise.all(khoi.map((k) => giaoDichLonTrongKhoi(k.id, k.height, k.timestamp).catch(() => [])));
+  for (const h of khoiXong.keys()) if (!khoi.some((k) => k.id === h)) khoiXong.delete(h);
+  return {
+    khoi: khoi.map((k) => ({ cao: k.height, luc: k.timestamp * 1000 })),
+    giaoDich: theoKhoi.flat().sort((a, b) => b.luc - a.luc || b.btc - a.btc),
+  };
+});

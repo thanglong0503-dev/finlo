@@ -512,8 +512,11 @@ type VonHoaTho = {
 const tenTuId = (id: string) => id.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
 export async function layBangTienSo(soLuong = 30): Promise<BangTienSo> {
-  "use cache: remote";
-  cacheLife("minutes");
+  const bang = await layBangTienSoLuu();
+  return { ...bang, ds: bang.ds.slice(0, soLuong) };
+}
+
+const layBangTienSoLuu = luuChung("bảng tiền số", PHUT, async (): Promise<BangTienSo> => {
   const data = await layJson<VonHoaTho>("crypto/von-hoa/moi-nhat.json");
   // Mỗi ký hiệu có thể trùng nhiều đồng; lấy đồng đầu tiên có thứ hạng
   const coHang = Object.entries(data.ma)
@@ -524,7 +527,7 @@ export async function layBangTienSo(soLuong = 30): Promise<BangTienSo> {
   return {
     capNhat: data.keoLuc,
     tongVonHoa,
-    ds: coHang.slice(0, soLuong).map((x) => ({
+    ds: coHang.slice(0, 200).map((x) => ({
       hang: x.hang,
       ma: x.ma,
       ten: tenTuId(x.id),
@@ -533,7 +536,7 @@ export async function layBangTienSo(soLuong = 30): Promise<BangTienSo> {
       thiPhan: (x.vonHoa / tongVonHoa) * 100,
     })),
   };
-}
+});
 
 // ---- Kim loại quý ----
 

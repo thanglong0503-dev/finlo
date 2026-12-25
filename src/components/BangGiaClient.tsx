@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { LogoMa } from "@/components/LogoMa";
-import { apDungGoi } from "@/lib/gia-truc-tiep-chung";
+import { moGoiBangGia, type GoiBangGia } from "@/lib/bang-gia-goi";
+import { apDungGoi, type GoiGia } from "@/lib/gia-truc-tiep-chung";
 import { dangTrucTiep, useGiaTrucTiep } from "@/lib/gia-truc-tiep";
 import { useLamMoi } from "@/lib/lam-moi";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { GiaChop } from "@/components/GiaChop";
 import { NhanPhien, NhanTrucTiep } from "@/components/NhanPhien";
 import { NutTheoDoi } from "@/components/NutTheoDoi";
@@ -36,7 +37,9 @@ const COT: Cot[] = [
   { khoa: "vonHoa", nhan: "Vốn hoá", lay: (cp) => cp.vonHoa, an: "hidden xl:table-cell" },
 ];
 
-export function BangGiaClient({ duLieuDau, logo = {} }: { duLieuDau: BangGia; logo?: Record<string, string> }) {
+export function BangGiaClient({ duLieuDau, tongMa, logoDau }: { duLieuDau: BangGia; tongMa: number; logoDau: Record<string, string> }) {
+  const [duDanhSach, setDuDanhSach] = useState<"dang-tai" | "xong" | "loi">("dang-tai");
+  const [logo, setLogo] = useState(logoDau);
   const [duLieu, setDuLieu] = useState(duLieuDau);
   const [tuKhoa, setTuKhoa] = useState("");
   const [san, setSan] = useState<(typeof SAN)[number]>("Tất cả");
@@ -45,16 +48,52 @@ export function BangGiaClient({ duLieuDau, logo = {} }: { duLieuDau: BangGia; lo
   const theoDoi = useTheoDoi();
 
   // Máy chủ đẩy giá ngay khi có ảnh chụp phút mới; không nối được thì hỏi lại mỗi phút như cũ
-  const trucTiep = useGiaTrucTiep((goi) => setDuLieu((b) => apDungGoi(b, goi)), duLieu.phien);
-  useLamMoi(async () => {
-    if (dangTrucTiep()) return;
+  const goiCho = useRef<GoiGia[]>([]); // giá đẩy tới trong lúc danh sách đủ còn đang tải, ghép vào sau
+  const daDu = useRef(false);
+  const trucTiep = useGiaTrucTiep((goi) => {
+    if (!daDu.current) goiCho.current.push(goi);
+    setDuLieu((b) => apDungGoi(b, goi));
+  }, duLieu.phien);
+  const taiDu = async () => {
     try {
-      const res = await fetch("/api/bang-gia");
-      if (res.ok) setDuLieu(await res.json());
+      const res = await fetch("/api/bang-gia?gon=1");
+      if (!res.ok) return false;
+      const goi = (await res.json()) as GoiBangGia;
+      const bang = goiCho.current.filter((x) => x.phien.luc >= (goi.phien?.luc ?? 0)).reduce(apDungGoi, moGoiBangGia(goi));
+      daDu.current = true;
+      goiCho.current = [];
+      setDuLieu(bang);
+      setLogo(goi.logo);
+      setDuDanhSach("xong");
+      return true;
     } catch {
-      // Mất mạng tạm thời: giữ dữ liệu cũ, lần sau thử lại
+      return false; // mất mạng tạm thời: giữ dữ liệu cũ, lần sau thử lại
     }
+  };
+  useLamMoi(async () => {
+    if (!dangTrucTiep() || !daDu.current) await taiDu();
   }, 60_000);
+
+  // Trang mở ra với 50 mã đầu, tải ngay phần còn lại; hỏng thì thử thêm hai lần
+  const taiDuRef = useRef(taiDu);
+  useEffect(() => {
+    taiDuRef.current = taiDu;
+  });
+  useEffect(() => {
+    let dung = false;
+    let hen: ReturnType<typeof setTimeout> | undefined;
+    const thu = async (lan: number) => {
+      const duoc = await taiDuRef.current();
+      if (dung || duoc) return;
+      if (lan >= 3) return setDuDanhSach("loi");
+      hen = setTimeout(() => void thu(lan + 1), 4000);
+    };
+    void thu(1);
+    return () => {
+      dung = true;
+      clearTimeout(hen);
+    };
+  }, []);
 
   const ds = useMemo(() => {
     const tk = tuKhoa.trim().toUpperCase();
@@ -84,7 +123,7 @@ export function BangGiaClient({ duLieuDau, logo = {} }: { duLieuDau: BangGia; lo
       <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-chu-phu">
         <NhanPhien phien={duLieu.phien} />
         {trucTiep && <NhanTrucTiep />}
-        <span>· {ds.length.toLocaleString("vi-VN")} mã · giá nghìn đồng</span>
+        <span>· {(duDanhSach === "xong" ? ds.length : tongMa).toLocaleString("vi-VN")} mã · giá nghìn đồng</span>
       </p>
       <p className="mt-1 flex flex-wrap gap-x-4 text-[11px] text-chu-phu">
         <span>
@@ -218,7 +257,8 @@ export function BangGiaClient({ duLieuDau, logo = {} }: { duLieuDau: BangGia; lo
             })}
           </tbody>
         </table>
-        {ds.length === 0 && (
+        {ds.length === 0 && duDanhSach === "dang-tai" && <p className="p-8 text-center text-chu-phu">Đang tải đủ danh sách mã…</p>}
+        {ds.length === 0 && duDanhSach !== "dang-tai" && (
           <p className="p-8 text-center text-chu-phu">
             {san === "Theo dõi" && theoDoi.length === 0
               ? "Chưa theo dõi mã nào. Bấm ngôi sao ở đầu mỗi dòng để thêm vào danh mục."
@@ -226,6 +266,20 @@ export function BangGiaClient({ duLieuDau, logo = {} }: { duLieuDau: BangGia; lo
           </p>
         )}
       </div>
+      {duDanhSach === "loi" && (
+        <p className="mt-3 text-chu-phu">
+          Mới tải được {duLieu.coPhieu.length} mã giao dịch nhiều nhất.{" "}
+          <button
+            onClick={async () => {
+              setDuDanhSach("dang-tai");
+              if (!(await taiDu())) setDuDanhSach("loi");
+            }}
+            className="font-medium text-nhan hover:underline"
+          >
+            Tải lại danh sách đủ
+          </button>
+        </p>
+      )}
       <p className="mt-2 text-[11px] text-chu-phu">
         Dòng nhỏ dưới mã: giá trần · tham chiếu · sàn. NN ròng: giá trị nước ngoài mua trừ bán. Mua CĐ: tỷ lệ khối
         lượng mua chủ động. Trong giờ giao dịch giá tự nhảy mỗi khi có số liệu phút mới, không cần tải lại trang.

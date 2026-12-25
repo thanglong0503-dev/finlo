@@ -19,9 +19,14 @@ export default function TrangBangGia() {
   );
 }
 
+// Chỉ gửi kèm trang 50 mã đầu đang hiện; trình duyệt tải đủ danh sách ngay sau đó (gói để sẵn, máy chủ không phải dựng lại)
+const SO_DAU = 50;
+
 async function DuLieuBangGia() {
   // Tải lúc có người truy cập (đã cache ~1 phút), không tải lúc build
   await connection();
-  const [bangGia, logo] = await Promise.all([layBangGia(), layLogo().catch(() => ({}))]);
-  return <BangGiaClient duLieuDau={bangGia} logo={logo} />;
+  const [bangGia, logo] = await Promise.all([layBangGia(), layLogo().catch(() => ({}) as Record<string, string>)]);
+  const dau = bangGia.coPhieu.slice(0, SO_DAU);
+  const logoDau = Object.fromEntries(dau.flatMap((cp) => (logo[cp.ma] ? [[cp.ma, logo[cp.ma]]] : [])));
+  return <BangGiaClient duLieuDau={{ ...bangGia, coPhieu: dau }} tongMa={bangGia.coPhieu.length} logoDau={logoDau} />;
 }

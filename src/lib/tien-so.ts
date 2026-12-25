@@ -2,6 +2,7 @@
 // chỉ số Mùa altcoin tự tính từ nến ngày Binance. Chỉ chạy phía máy chủ, có lưu đệm.
 
 import { cacheLife } from "next/cache";
+import { luuChung } from "@/lib/luu-chung";
 import { tai, UA_FINLO } from "@/lib/tai";
 
 const DAU = { "user-agent": "FinloBot/1.0 (+https://www.finlo.id.vn)", accept: "application/json" };
@@ -61,53 +62,51 @@ type CoinGeckoThiTruong = {
   price_change_percentage_30d_in_currency: number | null;
 };
 
-export async function layThiTruongTienSo(): Promise<ThiTruongTienSo | null> {
-  "use cache: remote";
-  cacheLife({ stale: 120, revalidate: 300, expire: 3600 });
-  try {
-    const [toanCau, dsTho] = await Promise.all([
-      layJson<{
-        data: {
-          total_market_cap: { usd: number };
-          total_volume: { usd: number };
-          market_cap_percentage: Record<string, number>;
-          market_cap_change_percentage_24h_usd: number;
-          active_cryptocurrencies: number;
-        };
-      }>("https://api.coingecko.com/api/v3/global"),
-      layJson<CoinGeckoThiTruong[]>(
-        "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=200&page=1&price_change_percentage=24h,7d,30d",
-      ),
-    ]);
-    const d = toanCau.data;
-    const onDinh = ["usdt", "usdc", "dai", "usde", "usds", "fdusd"].reduce((s, k) => s + (d.market_cap_percentage[k] ?? 0), 0);
-    return {
-      tongVonHoa: d.total_market_cap.usd,
-      tongKhoiLuong: d.total_volume.usd,
-      thayDoiVonHoa24h: d.market_cap_change_percentage_24h_usd,
-      tyTrong: { btc: d.market_cap_percentage.btc ?? 0, eth: d.market_cap_percentage.eth ?? 0, onDinh },
-      soCoin: d.active_cryptocurrencies,
-      coin: dsTho
-        .filter((c) => c.market_cap > 0 && laTienThat(c.symbol, c.name))
-        .map((c) => ({
-          id: c.id,
-          ma: c.symbol.toUpperCase(),
-          ten: c.name,
-          anh: c.image,
-          hang: c.market_cap_rank,
-          gia: c.current_price,
-          vonHoa: c.market_cap,
-          khoiLuong: c.total_volume,
-          p24: c.price_change_percentage_24h_in_currency,
-          p7: c.price_change_percentage_7d_in_currency,
-          p30: c.price_change_percentage_30d_in_currency,
-          cachDinh: c.ath_change_percentage,
-        })),
-    };
-  } catch {
-    return null;
-  }
-}
+// CoinGecko cho 10.000 lượt gọi miễn phí mỗi tháng; 10 phút một lần x 2 lượt là tối đa khoảng 8.600.
+// Giá trên trang vẫn nhảy theo Binance, phần này chỉ là vốn hoá và thứ hạng.
+export const layThiTruongTienSo = () => layThiTruongLuu().catch(() => null);
+
+const layThiTruongLuu = luuChung("thị trường tiền số", 10 * 60_000, async (): Promise<ThiTruongTienSo> => {
+  const [toanCau, dsTho] = await Promise.all([
+    layJson<{
+      data: {
+        total_market_cap: { usd: number };
+        total_volume: { usd: number };
+        market_cap_percentage: Record<string, number>;
+        market_cap_change_percentage_24h_usd: number;
+        active_cryptocurrencies: number;
+      };
+    }>("https://api.coingecko.com/api/v3/global"),
+    layJson<CoinGeckoThiTruong[]>(
+      "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=200&page=1&price_change_percentage=24h,7d,30d",
+    ),
+  ]);
+  const d = toanCau.data;
+  const onDinh = ["usdt", "usdc", "dai", "usde", "usds", "fdusd"].reduce((s, k) => s + (d.market_cap_percentage[k] ?? 0), 0);
+  return {
+    tongVonHoa: d.total_market_cap.usd,
+    tongKhoiLuong: d.total_volume.usd,
+    thayDoiVonHoa24h: d.market_cap_change_percentage_24h_usd,
+    tyTrong: { btc: d.market_cap_percentage.btc ?? 0, eth: d.market_cap_percentage.eth ?? 0, onDinh },
+    soCoin: d.active_cryptocurrencies,
+    coin: dsTho
+      .filter((c) => c.market_cap > 0 && laTienThat(c.symbol, c.name))
+      .map((c) => ({
+        id: c.id,
+        ma: c.symbol.toUpperCase(),
+        ten: c.name,
+        anh: c.image,
+        hang: c.market_cap_rank,
+        gia: c.current_price,
+        vonHoa: c.market_cap,
+        khoiLuong: c.total_volume,
+        p24: c.price_change_percentage_24h_in_currency,
+        p7: c.price_change_percentage_7d_in_currency,
+        p30: c.price_change_percentage_30d_in_currency,
+        cachDinh: c.ath_change_percentage,
+      })),
+  };
+});
 
 export type TamLy = { hienTai: number; phanLoai: string; lichSu: { time: number; value: number }[] };
 
@@ -120,33 +119,25 @@ const PHAN_LOAI: Record<string, string> = {
 };
 
 // Chỉ số Sợ hãi & Tham lam 0–100 (alternative.me), cập nhật mỗi ngày
-// Lỗi tạm thời ném ra trong phần có cache để không bị lưu; lượt đó trả null như trước
-export function layTamLy(): Promise<TamLy | null> {
-  return layTamLyLuu().catch(() => null);
-}
+export const layTamLy = () => layTamLyLuu().catch(() => null);
 
-async function layTamLyLuu(): Promise<TamLy> {
-  "use cache: remote";
-  cacheLife("hours");
+const layTamLyLuu = luuChung("chỉ số tâm lý", 3600_000, async (): Promise<TamLy> => {
   const j = await layJson<{ data: { value: string; value_classification: string; timestamp: string }[] }>(
     "https://api.alternative.me/fng/?limit=90",
   );
   const ds = j.data.map((x) => ({ time: Number(x.timestamp), value: Number(x.value), loai: x.value_classification })).reverse();
   const cuoi = ds[ds.length - 1];
   return { hienTai: cuoi.value, phanLoai: PHAN_LOAI[cuoi.loai] ?? cuoi.loai, lichSu: ds.map(({ time, value }) => ({ time, value })) };
-}
+});
 
 export type MuaAltcoin = { diem: number; soVuot: number; soXet: number; btc90: number; vuot: { ma: string; p90: number }[] };
 
 // Chỉ số Mùa altcoin: % trong top 50 altcoin (bỏ đồng ổn định, token bọc) có giá 90 ngày tăng hơn Bitcoin.
 // Trên 75 là mùa altcoin, dưới 25 là mùa Bitcoin.
-export function layMuaAltcoin(dsMa: string[]): Promise<MuaAltcoin | null> {
-  return layMuaAltcoinLuu(dsMa).catch(() => null);
-}
+export const layMuaAltcoin = () => layMuaAltcoinLuu().catch(() => null);
 
-async function layMuaAltcoinLuu(dsMa: string[]): Promise<MuaAltcoin> {
-  "use cache: remote";
-  cacheLife("hours");
+const layMuaAltcoinLuu = luuChung("mùa altcoin", 3600_000, async (): Promise<MuaAltcoin> => {
+  const dsMa = (await layThiTruongLuu()).coin.map((c) => c.ma);
   const loi90 = async (ma: string) => {
     try {
       const k = await layJson<[number, string, string, string, string][]>(
@@ -169,7 +160,7 @@ async function layMuaAltcoinLuu(dsMa: string[]): Promise<MuaAltcoin> {
   if (top.length < 20) throw new Error("Thiếu dữ liệu altcoin");
   const vuot = top.filter((x) => x.p90 > btc).sort((a, b) => b.p90 - a.p90);
   return { diem: Math.round((vuot.length / top.length) * 100), soVuot: vuot.length, soXet: top.length, btc90: btc, vuot: vuot.slice(0, 8) };
-}
+});
 
 // Độ cao khối Bitcoin hiện tại (mempool.space) để đếm ngược halving; khối mới ~10 phút nên lưu đệm theo giờ là đủ
 export function layKhoiBitcoin(): Promise<{ khoi: number; luc: number } | null> {
