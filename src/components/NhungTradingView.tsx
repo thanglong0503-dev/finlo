@@ -41,7 +41,8 @@ export function NhungTradingView({ loai, cauHinh, cao, tieuDe, className = "" }:
     const s = document.createElement("script");
     s.src = `https://s3.tradingview.com/external-embedding/embed-widget-${loai}.js`;
     s.async = true;
-    s.textContent = chuoi;
+    // Khung hẹp chia hai cột thì tên chỉ tiêu bị cắt cụt, nên trên điện thoại dùng kiểu thẻ vuốt ngang
+    s.textContent = loai === "financials" && el.clientWidth < 440 ? JSON.stringify({ ...JSON.parse(chuoi), displayMode: "adaptive" }) : chuoi;
     cha.append(cho, s);
     el.append(cha);
     return () => cha.remove();
