@@ -1,6 +1,6 @@
 // Dữ liệu trang Bộ lọc tính một lần mỗi phút rồi dùng chung cho mọi người xem.
 // Trước đây mỗi lượt mở đều ghép lại hơn 1.500 mã, đông người là chậm.
-import { dongGoi, lamGon, locDong, MAU_DAU, taoDongLoc, TRONG } from "@/lib/bo-loc";
+import { dongGoi, lamGon, locDong, MAU_DAU, taoDongLoc } from "@/lib/bo-loc";
 import { luuChung } from "@/lib/luu-chung";
 import { layBangGia, layNganh, layTaiChinhToanThiTruong } from "@/lib/mofi";
 
@@ -19,7 +19,7 @@ export const layBoLocDau = luuChung("bộ lọc ban đầu", NUA_PHUT, async () 
   return {
     phien: bangGia.phien,
     tong: tatCa.length,
-    dong: locDong(tatCa, { ...TRONG, ...MAU_DAU.dk }).map(lamGon),
+    dong: locDong(tatCa, MAU_DAU.dk).map(lamGon),
     dsNganh: Object.entries(nganh.ten)
       .map(([khoa, ten]) => ({ khoa, ten }))
       .sort((a, b) => a.ten.localeCompare(b.ten, "vi")),

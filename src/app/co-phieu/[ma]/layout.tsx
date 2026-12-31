@@ -85,12 +85,13 @@ async function DauTrang({ params }: { params: Promise<{ ma: string }> }) {
           </h1>
           <p className="mt-1 text-[15px] text-chu-phu">{cp.ten}</p>
         </div>
-        <div className="flex items-end gap-5">
+        <div className="flex w-full flex-wrap items-end gap-x-3 gap-y-4 sm:w-auto sm:flex-nowrap sm:gap-5">
           <NutTheoDoi ma={cp.ma} />
-          <Link href={`/canh-bao#ck-${cp.ma}`} prefetch={false} className="flex h-9 items-center rounded-full bg-nen-phu px-4 font-semibold hover:bg-nen-noi">
+          <Link href={`/canh-bao#ck-${cp.ma}`} prefetch={false} className="flex h-9 shrink-0 items-center rounded-full bg-nen-phu px-4 font-semibold whitespace-nowrap hover:bg-nen-noi">
             Báo giá
           </Link>
-          <div className="text-right">
+          {/* Điện thoại: giá nằm riêng một hàng phía trên, hai nút ở dưới để không bị ép chữ xuống dòng */}
+          <div className="order-first w-full sm:order-none sm:w-auto sm:text-right">
             <div className={`text-3xl font-bold tabular-nums ${mauGia(cp)}`}>{giaNghin(cp.gia)}</div>
             <div className={`tabular-nums ${mauGia(cp)}`}>
               {thayDoi(cp.thayDoi / 1000)} ({phanTram(cp.phanTram)})

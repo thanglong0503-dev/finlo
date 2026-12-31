@@ -6,10 +6,12 @@ import { moGoiBangGia, type GoiBangGia } from "@/lib/bang-gia-goi";
 import { apDungGoi, type GoiGia } from "@/lib/gia-truc-tiep-chung";
 import { dangTrucTiep, useGiaTrucTiep } from "@/lib/gia-truc-tiep";
 import { useLamMoi } from "@/lib/lam-moi";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GiaChop } from "@/components/GiaChop";
+import { KhaySoSanh, TOI_DA_SO_SANH } from "@/components/KhaySoSanh";
 import { NhanPhien, NhanTrucTiep } from "@/components/NhanPhien";
 import { NutTheoDoi } from "@/components/NutTheoDoi";
+import { XemNhanh } from "@/components/XemNhanh";
 import { giaNghin, khoiLuong, mauGia, phanTram, thayDoi, trieuDong, tyDong, vonHoa } from "@/lib/dinh-dang";
 import type { BangGia, CoPhieu } from "@/lib/mofi";
 import { useTheoDoi } from "@/lib/theo-doi";
@@ -45,6 +47,10 @@ export function BangGiaClient({ duLieuDau, tongMa, logoDau }: { duLieuDau: BangG
   const [san, setSan] = useState<(typeof SAN)[number]>("Tất cả");
   const [sapXep, setSapXep] = useState<{ cot: string; giam: boolean }>({ cot: "giaTri", giam: true });
   const [soDong, setSoDong] = useState(MOI_TRANG);
+  const [dangXem, setDangXem] = useState<string | null>(null); // mã đang mở trong ngăn xem nhanh
+  const [soSanh, setSoSanh] = useState<string[]>([]);
+  const [chonMa, setChonMa] = useState(false); // điện thoại hẹp nên cột ô tích chỉ hiện khi bấm So sánh
+  const [lanDay, setLanDay] = useState(0);
   const theoDoi = useTheoDoi();
 
   // Máy chủ đẩy giá ngay khi có ảnh chụp phút mới; không nối được thì hỏi lại mỗi phút như cũ
@@ -115,6 +121,27 @@ export function BangGiaClient({ duLieuDau, tongMa, logoDau }: { duLieuDau: BangG
     });
   }, [duLieu, tuKhoa, san, sapXep, theoDoi]);
 
+  const doiSoSanh = (ma: string) => {
+    if (soSanh.includes(ma)) setSoSanh(soSanh.filter((x) => x !== ma));
+    else if (soSanh.length >= TOI_DA_SO_SANH) setLanDay((x) => x + 1);
+    else setSoSanh([...soSanh, ma]);
+  };
+  const theoMa = useMemo(() => new Map(duLieu.coPhieu.map((cp) => [cp.ma, cp])), [duLieu]);
+  const cpXem = dangXem ? theoMa.get(dangXem) : undefined;
+  const viTri = dangXem ? ds.findIndex((cp) => cp.ma === dangXem) : -1;
+  const chuyen = useCallback(
+    (buoc: 1 | -1) => {
+      const moi = viTri < 0 ? undefined : ds[viTri + buoc];
+      if (!moi) return;
+      setDangXem(moi.ma);
+      setSoDong((n) => (viTri + buoc >= n ? n + MOI_TRANG : n)); // lướt quá số dòng đang hiện thì mở thêm
+      requestAnimationFrame(() => document.getElementById(`dong-${moi.ma}`)?.scrollIntoView({ block: "nearest" }));
+    },
+    [ds, viTri],
+  );
+  const dongXem = useCallback(() => setDangXem(null), []);
+  const cotTich = `w-8 py-2 pl-3 ${chonMa || soSanh.length ? "" : "hidden sm:table-cell"}`;
+
   const doiSapXep = (cot: string) =>
     setSapXep((s) => (s.cot === cot ? { cot, giam: !s.giam } : { cot, giam: cot !== "ma" }));
 
@@ -168,12 +195,21 @@ export function BangGiaClient({ duLieuDau, tongMa, logoDau }: { duLieuDau: BangG
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          aria-pressed={chonMa}
+          onClick={() => setChonMa((x) => !x)}
+          className={`h-9 rounded-full px-4 font-semibold sm:hidden ${chonMa ? "bg-chu text-nen" : "bg-nen-noi"}`}
+        >
+          {chonMa ? "Xong" : "Chọn mã để so sánh"}
+        </button>
       </div>
 
       <div className="mt-5 overflow-x-auto border border-vien rounded-2xl">
         <table className="w-full">
           <thead className="border-b border-vien text-[12px] font-medium text-chu-phu">
             <tr>
+              <th className={cotTich} aria-label="So sánh" />
               <th className="w-8 py-2 pl-2" aria-label="Theo dõi" />
               {COT.map((c) => (
                 <th
@@ -194,12 +230,37 @@ export function BangGiaClient({ duLieuDau, tongMa, logoDau }: { duLieuDau: BangG
               const rong = nnRong(cp);
               const cd = tyLeMuaCD(cp);
               return (
-                <tr key={cp.ma} className="hover:bg-nhan-nhat">
+                <tr
+                  key={cp.ma}
+                  id={`dong-${cp.ma}`}
+                  onClick={(e) => !(e.target as HTMLElement).closest("a,button,input,label") && setDangXem(cp.ma)}
+                  className={`cursor-pointer scroll-my-32 ${dangXem === cp.ma ? "bg-nen-noi" : "hover:bg-nhan-nhat"}`}
+                >
+                  <td className={cotTich}>
+                    <input
+                      type="checkbox"
+                      checked={soSanh.includes(cp.ma)}
+                      onChange={() => doiSoSanh(cp.ma)}
+                      aria-label={`So sánh ${cp.ma}`}
+                      title="Tích để so sánh"
+                      className="block h-4 w-4 cursor-pointer accent-[var(--nhan)]"
+                    />
+                  </td>
                   <td className="py-2 pl-2">
                     <NutTheoDoi ma={cp.ma} gon />
                   </td>
                   <td className="max-w-[12rem] px-3 py-2 sm:max-w-xs">
-                    <Link prefetch={false} href={`/co-phieu/${cp.ma}`} className="flex items-center gap-2.5">
+                    {/* Bấm thường mở ngăn xem nhanh; Ctrl + bấm hoặc bấm chuột giữa vẫn mở trang của mã */}
+                    <Link
+                      prefetch={false}
+                      href={`/co-phieu/${cp.ma}`}
+                      onClick={(e) => {
+                        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+                        e.preventDefault();
+                        setDangXem(cp.ma);
+                      }}
+                      className="flex items-center gap-2.5"
+                    >
                       <LogoMa ma={cp.ma} url={logo[cp.ma]} co={28} />
                       <span className="min-w-0">
                       <span className={`font-semibold ${mau}`}>{cp.ma}</span>
@@ -282,7 +343,7 @@ export function BangGiaClient({ duLieuDau, tongMa, logoDau }: { duLieuDau: BangG
       )}
       <p className="mt-2 text-[11px] text-chu-phu">
         Dòng nhỏ dưới mã: giá trần · tham chiếu · sàn. NN ròng: giá trị nước ngoài mua trừ bán. Mua CĐ: tỷ lệ khối
-        lượng mua chủ động. Trong giờ giao dịch giá tự nhảy mỗi khi có số liệu phút mới, không cần tải lại trang.
+        lượng mua chủ động. Bấm một dòng để xem nhanh, tích ô đầu dòng để so sánh tối đa 5 mã. Trong giờ giao dịch giá tự nhảy mỗi khi có số liệu phút mới, không cần tải lại trang.
       </p>
 
       {soDong < ds.length && (
@@ -295,6 +356,30 @@ export function BangGiaClient({ duLieuDau, tongMa, logoDau }: { duLieuDau: BangG
           </button>
         </div>
       )}
+
+      {cpXem && (
+        <XemNhanh
+          cp={cpXem}
+          logo={logo[cpXem.ma]}
+          phien={duLieu.phien}
+          viTri={viTri}
+          tong={ds.length}
+          chuyen={chuyen}
+          dong={dongXem}
+          dangSoSanh={soSanh.includes(cpXem.ma)}
+          doiSoSanh={() => doiSoSanh(cpXem.ma)}
+        />
+      )}
+      <KhaySoSanh
+        ds={soSanh.flatMap((ma) => theoMa.get(ma) ?? [])}
+        logo={logo}
+        bo={doiSoSanh}
+        xoaHet={() => {
+          setSoSanh([]);
+          setChonMa(false);
+        }}
+        lanDay={lanDay}
+      />
     </>
   );
 }

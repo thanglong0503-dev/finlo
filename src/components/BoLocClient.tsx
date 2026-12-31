@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useLamMoi } from "@/lib/lam-moi";
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
+import { KhoangSo } from "@/components/KhoangSo";
+import { NganKeo } from "@/components/NganKeo";
 import { NhanPhien } from "@/components/NhanPhien";
 import { NutTheoDoi } from "@/components/NutTheoDoi";
-import { type DieuKien, type DongLoc, type GoiBoLoc, locDong, MAU, MAU_DAU, moGoi, TRONG } from "@/lib/bo-loc";
+import { type DieuKien, dieuKienBat, type DieuKienBat, type DongLoc, type GoiBoLoc, KHOA_SO, type KhoaSo, locDong, MAU, MAU_DAU, moGoi, THUOC, TRONG } from "@/lib/bo-loc";
 import { giaNghin, mauTangGiam, phanTram, tyDong, vonHoa } from "@/lib/dinh-dang";
 import type { Phien } from "@/lib/mofi";
 
@@ -30,15 +32,96 @@ const COT: Cot[] = [
 ];
 
 const MOI_TRANG = 50;
-const KIEU_O = "h-9 w-full rounded-full border border-vien bg-nen px-3 outline-none focus:border-nhan";
+const SAN = ["", "HOSE", "HNX", "UPCOM"];
+type NganhGon = { khoa: string; ten: string };
 
-// Ô nhập số của điều kiện lọc (khai báo ngoài component chính để không bị dựng lại khi gõ)
-function OSo({ nhan, goiY, giaTri, khiDoi }: { nhan: string; goiY: string; giaTri: string; khiDoi: (v: string) => void }) {
+// Toàn bộ điều kiện: hiện thẳng trên trang ở máy tính, nằm trong ngăn kéo ở điện thoại
+function BangDieuKien({
+  dk,
+  doi,
+  so,
+  dsNganh,
+}: {
+  dk: DieuKien;
+  doi: (dk: DieuKien) => void;
+  so: Record<KhoaSo, number[]> | null;
+  dsNganh: NganhGon[];
+}) {
   return (
-    <label className="block">
-      <span className="text-[11px] text-chu-phu">{nhan}</span>
-      <input inputMode="decimal" value={giaTri} onChange={(e) => khiDoi(e.target.value)} placeholder={goiY} className={KIEU_O} />
-    </label>
+    <>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex gap-1 rounded-full bg-nen-noi p-1" role="group" aria-label="Sàn">
+          {SAN.map((s) => (
+            <button
+              key={s}
+              type="button"
+              aria-pressed={dk.san === s}
+              onClick={() => doi({ ...dk, san: s })}
+              className={`h-7 rounded-full px-3 font-medium whitespace-nowrap ${dk.san === s ? "bg-chu text-nen" : "text-chu-phu hover:text-chu"}`}
+            >
+              {s || "Mọi sàn"}
+            </button>
+          ))}
+        </div>
+        <select
+          value={dk.nganh}
+          onChange={(e) => doi({ ...dk, nganh: e.target.value })}
+          aria-label="Ngành"
+          className="h-9 max-w-full rounded-full border border-vien bg-nen px-3 outline-none focus:border-nhan max-sm:w-full"
+        >
+          <option value="">Tất cả ngành</option>
+          {dsNganh.map((n) => (
+            <option key={n.khoa} value={n.khoa}>
+              {n.ten}
+            </option>
+          ))}
+        </select>
+        <label className="flex h-9 cursor-pointer items-center gap-2">
+          <input type="checkbox" checked={dk.nnMua} onChange={(e) => doi({ ...dk, nnMua: e.target.checked })} className="h-4 w-4 accent-[var(--nhan)]" />
+          <span>Khối ngoại mua ròng</span>
+        </label>
+      </div>
+      <div className="mt-5 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+        {KHOA_SO.map((k) => (
+          <KhoangSo key={k} khoa={k} gt={dk.khoang[k]} doi={(v) => doi({ ...dk, khoang: { ...dk.khoang, [k]: v } })} so={so?.[k] ?? null} />
+        ))}
+      </div>
+    </>
+  );
+}
+
+// Không có mã nào: thử bỏ từng điều kiện một để biết cái nào đang chặn
+function GoiYNoi({ bat, dong, chon }: { bat: DieuKienBat[]; dong: DongLoc[]; chon: (dk: DieuKien) => void }) {
+  const goiY = bat
+    .map((b) => ({ ...b, so: locDong(dong, b.sauKhiBo).length }))
+    .filter((b) => b.so > 0)
+    .sort((a, b) => b.so - a.so)
+    .slice(0, 4);
+  return (
+    <div className="p-6 text-center">
+      <p className="font-semibold">Không có mã nào thoả mọi điều kiện</p>
+      <p className="mt-1 text-chu-phu">
+        {goiY.length ? "Bỏ một trong các điều kiện dưới đây là có kết quả:" : "Bỏ riêng từng điều kiện vẫn chưa có mã nào, cần nới ít nhất hai điều kiện."}
+      </p>
+      <div className="mx-auto mt-4 max-w-md space-y-2">
+        {goiY.map((g) => (
+          <button
+            key={g.khoa}
+            type="button"
+            onClick={() => chon(g.sauKhiBo)}
+            className="flex w-full items-center justify-between gap-3 rounded-2xl bg-nen-phu px-4 py-3 text-left hover:bg-nen-noi"
+          >
+            <span>
+              Bỏ <b>{g.nhan}</b>
+            </span>
+            <span className="shrink-0 font-semibold text-nhan tabular-nums">{g.so.toLocaleString("vi-VN")} mã</span>
+          </button>
+        ))}
+        <button type="button" onClick={() => chon(TRONG)} className="h-9 px-4 font-medium text-chu-phu hover:text-chu">
+          Bỏ hết điều kiện
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -51,15 +134,18 @@ export function BoLocClient({
   dongDau: DongLoc[]; // chỉ các mã thoả bộ lọc mẫu ban đầu, để bảng hiện ngay
   tongDau: number;
   phienDau: Phien | null;
-  dsNganh: { khoa: string; ten: string }[];
+  dsNganh: NganhGon[];
 }) {
   const [dayDu, setDayDu] = useState<DongLoc[] | null>(null);
   const [loi, setLoi] = useState(false);
   const [phien, setPhien] = useState(phienDau);
-  const [dk, setDk] = useState<DieuKien>({ ...TRONG, ...MAU_DAU.dk });
+  const [dk, setDk] = useState<DieuKien>(MAU_DAU.dk);
   const [mauDangChon, setMauDangChon] = useState(MAU_DAU.ten);
   const [sapXep, setSapXep] = useState<{ cot: keyof DongLoc; giam: boolean }>({ cot: "vonHoa", giam: true });
   const [soDong, setSoDong] = useState(MOI_TRANG);
+  const [moNgan, setMoNgan] = useState(false);
+  // Kéo thanh trượt đổi điều kiện liên tục: núm chạy theo tay ngay, bảng tính sau một nhịp
+  const dkTinh = useDeferredValue(dk);
 
   const dong = dayDu ?? dongDau;
   const tong = dayDu?.length ?? tongDau;
@@ -81,14 +167,14 @@ export function BoLocClient({
   // Giá trong phiên đổi mỗi phút: làm mới để P/E, P/B, cổ tức theo giá hiện tại
   useLamMoi(tai, 60_000, { taiNgay: true });
 
-  const doi = (khoa: keyof DieuKien, gt: string | boolean) => {
-    setDk((x) => ({ ...x, [khoa]: gt }));
-    setMauDangChon("");
+  const doi = (moi: DieuKien, mau = "") => {
+    setDk(moi);
+    setMauDangChon(mau);
     setSoDong(MOI_TRANG);
   };
 
   const ketQua = useMemo(() => {
-    const loc = locDong(dong, dk);
+    const loc = locDong(dong, dkTinh);
     const huong = sapXep.giam ? -1 : 1;
     return loc.sort((a, b) => {
       const x = a[sapXep.cot] as number | null;
@@ -97,28 +183,33 @@ export function BoLocClient({
       if (y == null) return -1;
       return (x - y) * huong;
     });
-  }, [dong, dk, sapXep]);
+  }, [dong, dkTinh, sapXep]);
 
   // Đã đổi bộ lọc nhưng danh sách toàn thị trường chưa về: chưa thể đếm đúng
   const thieu = !dayDu && mauDangChon !== MAU_DAU.ten;
-  const o = KIEU_O;
-  const oSo = (khoa: keyof DieuKien, nhan: string, goiY: string) => (
-    <OSo nhan={nhan} goiY={goiY} giaTri={dk[khoa] as string} khiDoi={(v) => doi(khoa, v)} />
-  );
+  const bat = dieuKienBat(dk, (khoa) => dsNganh.find((n) => n.khoa === khoa)?.ten ?? khoa);
+
+  // Phân bố từng chỉ số trong nhóm cùng sàn, cùng ngành: chọn một ngành thì thấy ngay mức thường gặp của ngành đó
+  const phanBo = useMemo(() => {
+    if (!dayDu) return null;
+    const nhom = dayDu.filter((d) => (!dkTinh.san || d.san === dkTinh.san) && (!dkTinh.nganh || d.nganh === dkTinh.nganh));
+    return Object.fromEntries(
+      KHOA_SO.map((k) => [k, nhom.flatMap((d) => (d[k] == null ? [] : [d[k] / THUOC[k].chia]))]),
+    ) as Record<KhoaSo, number[]>;
+  }, [dayDu, dkTinh.san, dkTinh.nganh]);
+
+  const bang = <BangDieuKien dk={dk} doi={doi} so={phanBo} dsNganh={dsNganh} />;
+  const goiYNoi = ketQua.length === 0 && !thieu && <GoiYNoi bat={bat} dong={dong} chon={doi} />;
 
   return (
     <>
-      <div className="mt-5 flex flex-wrap gap-2">
+      <div className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
         {MAU.map((m) => (
           <button
             key={m.ten}
             title={m.moTa}
-            onClick={() => {
-              setDk({ ...TRONG, ...m.dk });
-              setMauDangChon(m.ten);
-              setSoDong(MOI_TRANG);
-            }}
-            className={`h-9 rounded-full border px-4 font-semibold ${
+            onClick={() => doi(m.dk, m.ten)}
+            className={`h-9 shrink-0 rounded-full border px-4 font-semibold ${
               mauDangChon === m.ten ? "border-nhan bg-nhan text-white" : "border-vien hover:border-nhan hover:text-nhan"
             }`}
           >
@@ -126,52 +217,68 @@ export function BoLocClient({
           </button>
         ))}
       </div>
-      {mauDangChon && <p className="mt-2 text-chu-phu">{MAU.find((m) => m.ten === mauDangChon)?.moTa}</p>}
 
-      <div className="mt-4 grid grid-cols-2 gap-3 border border-vien p-4 sm:grid-cols-3 lg:grid-cols-6 rounded-2xl overflow-hidden">
-        <label className="block">
-          <span className="text-[11px] text-chu-phu">Sàn</span>
-          <select value={dk.san} onChange={(e) => doi("san", e.target.value)} className={o}>
-            <option value="">Tất cả</option>
-            <option>HOSE</option>
-            <option>HNX</option>
-            <option>UPCOM</option>
-          </select>
-        </label>
-        <label className="col-span-2 block sm:col-span-2 lg:col-span-1">
-          <span className="text-[11px] text-chu-phu">Ngành</span>
-          <select value={dk.nganh} onChange={(e) => doi("nganh", e.target.value)} className={o}>
-            <option value="">Tất cả ngành</option>
-            {dsNganh.map((n) => (
-              <option key={n.khoa} value={n.khoa}>
-                {n.ten}
-              </option>
-            ))}
-          </select>
-        </label>
-        {oSo("vonHoaMin", "Vốn hoá từ (tỷ)", "vd 1000")}
-        {oSo("giaTriMin", "GTGD phiên từ (tỷ)", "vd 5")}
-        {oSo("peMax", "P/E tối đa", "vd 12")}
-        {oSo("pbMax", "P/B tối đa", "vd 2")}
-        {oSo("roeMin", "ROE từ (%)", "vd 15")}
-        {oSo("tangLNMin", "LN 4 quý tăng từ (%)", "vd 20")}
-        {oSo("coTucMin", "Cổ tức từ (%)", "vd 5")}
-        {oSo("noVonMax", "Nợ/VCSH tối đa", "vd 1")}
-        <label className="flex items-end gap-2 pb-2">
-          <input type="checkbox" checked={dk.nnMua} onChange={(e) => doi("nnMua", e.target.checked)} className="h-4 w-4 accent-[var(--nhan)]" />
-          <span>Khối ngoại mua ròng</span>
-        </label>
-        <div className="flex items-end">
+      <div className="mt-4 hidden rounded-2xl border border-vien p-5 md:block">{bang}</div>
+      {moNgan && (
+        <NganKeo
+          nhan="Điều kiện lọc"
+          dong={() => setMoNgan(false)}
+          tieuDe={
+            <div className="flex items-center gap-4">
+              <h2 className="text-lg font-bold">Điều kiện lọc</h2>
+              {bat.length > 0 && (
+                <button type="button" onClick={() => doi(TRONG, MAU[0].ten)} className="text-chu-phu hover:text-chu">
+                  Xoá hết
+                </button>
+              )}
+            </div>
+          }
+          chan={
+            <button
+              type="button"
+              onClick={() => setMoNgan(false)}
+              disabled={ketQua.length === 0 && !thieu}
+              className="h-11 w-full rounded-full bg-chu font-semibold text-nen tabular-nums disabled:bg-nen-noi disabled:text-chu-phu"
+            >
+              {thieu ? "Đang tải…" : ketQua.length ? `Xem ${ketQua.length.toLocaleString("vi-VN")} mã` : "Không có mã nào"}
+            </button>
+          }
+        >
+          {bang}
+          {goiYNoi}
+        </NganKeo>
+      )}
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setMoNgan(true)}
+          className="flex h-8 items-center gap-2 rounded-full bg-chu px-4 font-semibold text-nen md:hidden"
+        >
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+            <path d="M2 4h12M4.5 8h7M7 12h2" />
+          </svg>
+          Lọc
+        </button>
+        {bat.map((b) => (
           <button
-            onClick={() => {
-              setDk(TRONG);
-              setMauDangChon("Tất cả");
-            }}
-            className="h-9 w-full border border-vien font-medium text-chu-phu hover:text-chu rounded-full"
+            key={b.khoa}
+            type="button"
+            onClick={() => doi(b.sauKhiBo)}
+            aria-label={`Bỏ điều kiện ${b.nhan}`}
+            className="flex h-8 items-center gap-2 rounded-full bg-nen-noi pr-3 pl-3.5 font-medium hover:text-nhan"
           >
-            Xoá điều kiện
+            {b.nhan}
+            <span className="text-chu-phu" aria-hidden>
+              ×
+            </span>
           </button>
-        </div>
+        ))}
+        {bat.length > 1 && (
+          <button type="button" onClick={() => doi(TRONG, MAU[0].ten)} className="h-8 px-2 text-chu-phu hover:text-chu">
+            Xoá hết
+          </button>
+        )}
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
@@ -236,9 +343,7 @@ export function BoLocClient({
             ))}
           </tbody>
         </table>
-        {ketQua.length === 0 && !thieu && (
-          <p className="p-8 text-center text-chu-phu">Không có mã nào thoả mọi điều kiện. Thử nới lỏng bớt điều kiện.</p>
-        )}
+        {goiYNoi}
       </div>
 
       {soDong < ketQua.length && (

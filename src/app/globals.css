@@ -319,3 +319,142 @@ html.co-cd .hien-dan.da-hien {
     transform: none;
   }
 }
+
+/* Ngăn kéo (NganKeo): vào từ dưới lên; ở máy tính loại "phai" vào từ bên phải */
+@keyframes ngan-len {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes ngan-sang {
+  from {
+    translate: 100% 0;
+  }
+}
+
+/* Lúc đóng phải là hiệu ứng tên khác: cùng tên thì trình duyệt không chạy lại */
+@keyframes ngan-xuong {
+  to {
+    translate: 0 100%;
+  }
+}
+
+@keyframes ngan-ra {
+  to {
+    translate: 100% 0;
+  }
+}
+
+@keyframes ngan-mo {
+  from {
+    opacity: 0;
+  }
+}
+
+.ngan {
+  --ngan-vao: ngan-len;
+  --ngan-ra: ngan-xuong;
+  animation: var(--ngan-vao) 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ngan::backdrop {
+  animation: ngan-mo 0.28s ease-out;
+}
+
+.ngan-dong {
+  animation: var(--ngan-ra) 0.18s ease-in forwards;
+}
+
+@media (min-width: 768px) {
+  .ngan-phai {
+    --ngan-vao: ngan-sang;
+    --ngan-ra: ngan-ra;
+  }
+}
+
+/* Thanh kéo hai đầu của Bộ lọc: hai ô trượt chồng lên nhau, chỉ núm tròn nhận tay */
+.keo-hai {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: none;
+  appearance: none;
+  pointer-events: none;
+  touch-action: pan-y;
+}
+
+.keo-hai::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  appearance: none;
+  pointer-events: auto;
+  cursor: grab;
+  background: var(--chu);
+  border: 5px solid var(--nen);
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px var(--chu-phu);
+}
+
+.keo-hai::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  pointer-events: auto;
+  cursor: grab;
+  background: var(--chu);
+  border: 5px solid var(--nen);
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px var(--chu-phu);
+}
+
+.keo-hai:focus-visible {
+  outline: none;
+}
+
+.keo-hai:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--nhan);
+}
+
+.keo-hai:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 2px var(--nhan);
+}
+
+/* Khay so sánh lắc nhẹ khi đã đủ số mã */
+@keyframes lac {
+  20%,
+  60% {
+    translate: -6px 0;
+  }
+  40%,
+  80% {
+    translate: 6px 0;
+  }
+}
+
+.lac {
+  animation: lac 0.35s ease-in-out;
+}
+
+/* Bậc của thác lợi nhuận mọc dần khi đổi kỳ */
+.bac-thac {
+  transition:
+    top 0.35s ease,
+    left 0.35s ease,
+    width 0.35s ease,
+    height 0.35s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ngan,
+  .ngan::backdrop,
+  .lac {
+    animation: none;
+  }
+
+  .bac-thac {
+    transition: none;
+  }
+}

@@ -1,6 +1,8 @@
 import { BangBaoCao, type DuLieuBang } from "@/components/BangBaoCao";
+import { ThacLoiNhuan } from "@/components/ThacLoiNhuan";
 import type { BaoCao, NhomBaoCao } from "@/lib/mofi";
 import { doanhThuLoiNhuan, tinhChiSo } from "@/lib/tai-chinh";
+import { thacLoiNhuan } from "@/lib/thac-loi-nhuan";
 
 const SO_KY = 8;
 const so = (x: number, chuSo = 2) => x.toLocaleString("vi-VN", { maximumFractionDigits: chuSo, minimumFractionDigits: chuSo });
@@ -150,6 +152,8 @@ export function TaiChinh({
         </div>
         <p className="mt-2 text-[11px] text-chu-phu">Số dưới mỗi cột: lợi nhuận sau thuế, tỷ đồng.</p>
       </div>
+
+      <ThacLoiNhuan ds={thacLoiNhuan(bc)} />
 
       <BangBaoCao duLieu={duLieu} />
     </section>
