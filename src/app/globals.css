@@ -458,3 +458,95 @@ html.co-cd .hien-dan.da-hien {
     transition: none;
   }
 }
+
+/* Chữ số lăn khi giá đổi (GiaChop): chữ số cũ là ::before, đẩy đi rồi bị khung cắt mất */
+.lan {
+  display: inline-block;
+  clip-path: inset(0);
+}
+
+.lan-len,
+.lan-xuong {
+  position: relative;
+  display: inline-block;
+  animation: lan-len 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.lan-xuong {
+  animation-name: lan-xuong;
+}
+
+.lan-len::before,
+.lan-xuong::before {
+  position: absolute;
+  top: -100%;
+  left: 0;
+  content: attr(data-cu);
+  content: attr(data-cu) / "";
+}
+
+.lan-xuong::before {
+  top: 100%;
+}
+
+@keyframes lan-len {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes lan-xuong {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+/* Cuộc đua kênh đầu tư: hàng đổi hạng thì trượt sang chỗ mới */
+.hang-dua {
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Nền nút đang chọn trượt từ nút cũ sang (TruotNutChon) */
+[data-truot] {
+  position: relative;
+  isolation: isolate;
+  background-color: transparent !important;
+}
+
+[data-truot]::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  content: "";
+  background: var(--chu);
+  border-radius: inherit;
+  animation: truot-nut 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes truot-nut {
+  from {
+    width: var(--truot-rong);
+    transform: translateX(var(--truot-x));
+  }
+}
+
+/* Đổi sáng/tối loang tròn: tắt kiểu mờ chồng mặc định, vòng tròn do NutGiaoDien điều khiển */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lan-len,
+  .lan-xuong {
+    animation: none;
+  }
+
+  .hang-dua {
+    transition: none;
+  }
+}

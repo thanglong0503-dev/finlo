@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { DuaKenh, tien } from "@/components/DuaKenh";
 import { BieuDoVangLs } from "@/components/vang/BieuDoVangLs";
-import { mauTangGiam } from "@/lib/dinh-dang";
 import type { KenhThang } from "@/lib/kenh-dau-tu";
 
 type Khoa = "vang" | "vnindex" | "tietKiem" | "usd" | "bitcoin" | "lamPhat";
@@ -15,9 +15,6 @@ const KENH: { k: Khoa; ten: string; mau: string; ghi: string }[] = [
   { k: "lamPhat", ten: "Giá cả (lạm phát)", mau: "--chu-phu", ghi: "mốc để giữ được sức mua" },
 ];
 
-const so = (x: number, le = 0) => x.toLocaleString("vi-VN", { maximumFractionDigits: le, minimumFractionDigits: le });
-const pt = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${so(Math.abs(x), 1)}%`;
-const tien = (x: number) => (x >= 1e9 ? `${so(x / 1e9, 2)} tỷ` : `${so(x / 1e6, 1)} triệu`);
 const thangVn = (t: string) => `${Number(t.slice(5, 7))}/${t.slice(0, 4)}`;
 
 export function SoSanhKenh({ d }: { d: KenhThang }) {
@@ -67,7 +64,7 @@ export function SoSanhKenh({ d }: { d: KenhThang }) {
       const cuoi = diem[diem.length - 1].value;
       return [{ ...k, diem, cuoi, lai: (cuoi / von - 1) * 100, moiNam: soNam >= 1 && kieu === "mot-lan" ? (Math.pow(cuoi / von, 1 / soNam) - 1) * 100 : null, sut }];
     }).sort((a, b) => b.cuoi - a.cuoi);
-    return { ds, von, soNam, max: Math.max(...ds.map((x) => x.cuoi)) };
+    return { ds, von };
   }, [d, n, tuNam, kieu, soTien, laiSau]);
 
   const nut = (dang: boolean) => `rounded-full px-4 py-1.5 font-semibold ${dang ? "bg-chu text-nen" : "text-chu-phu hover:text-chu"}`;
@@ -111,27 +108,8 @@ export function SoSanhKenh({ d }: { d: KenhThang }) {
           <p className="mt-5 text-chu-phu">
             {kieu === "mot-lan" ? "Bỏ" : "Góp tổng cộng"} <b className="so text-chu">{tien(kq.von)}</b> từ tháng 1/{tuNam}, tới tháng {thangVn(d.thang[n - 1])} thành:
           </p>
-          <ul className="mt-3 space-y-3">
-            {kq.ds.map((x) => (
-              <li key={x.k}>
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="min-w-0">
-                    <span className="mr-2 inline-block size-2.5 rounded-full" style={{ background: `var(${x.mau})` }} />
-                    <span className="font-semibold">{x.ten}</span> <span className="text-[12px] text-chu-phu">{x.ghi}</span>
-                  </p>
-                  <p className="so shrink-0 font-bold">{tien(x.cuoi)}</p>
-                </div>
-                <div className="mt-1 h-2 overflow-hidden rounded-full bg-nen">
-                  <div className="h-full rounded-full" style={{ width: `${Math.max(1, (x.cuoi / kq.max) * 100)}%`, background: `var(${x.mau})` }} />
-                </div>
-                <p className="so mt-1 text-[12px] text-chu-phu">
-                  <span className={mauTangGiam(x.lai)}>{pt(x.lai)}</span>
-                  {x.moiNam != null && ` · ${pt(x.moiNam)} mỗi năm`}
-                  {x.sut < -0.5 && ` · có lúc giá rơi ${pt(x.sut)} từ đỉnh`}
-                </p>
-              </li>
-            ))}
-          </ul>
+          {/* Đổi lựa chọn thì dựng lại cuộc đua, dừng ở kết quả hiện tại */}
+          <DuaKenh key={`${kieu}-${tuNam}-${soTien}-${laiSau}`} ds={kq.ds} goc={soTien * 1e6} deu={kieu === "deu"} />
           {!kq.ds.some((x) => x.k === "bitcoin") && <p className="mt-3 text-[12px] text-chu-phu">Bitcoin chỉ có số liệu từ 8/2017, chọn năm 2018 trở đi để so cùng.</p>}
           {thua.length > 0 && <p className="mt-3 text-[13px]">Không giữ được sức mua trong giai đoạn này: {thua.map((x) => x.ten).join(", ")}.</p>}
           <div className="mt-6">

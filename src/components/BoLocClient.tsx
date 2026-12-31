@@ -5,6 +5,7 @@ import { useLamMoi } from "@/lib/lam-moi";
 import { useDeferredValue, useMemo, useState } from "react";
 import { KhoangSo } from "@/components/KhoangSo";
 import { NganKeo } from "@/components/NganKeo";
+import { useTruotDong } from "@/lib/truot-dong";
 import { NhanPhien } from "@/components/NhanPhien";
 import { NutTheoDoi } from "@/components/NutTheoDoi";
 import { type DieuKien, dieuKienBat, type DieuKienBat, type DongLoc, type GoiBoLoc, KHOA_SO, type KhoaSo, locDong, MAU, MAU_DAU, moGoi, THUOC, TRONG } from "@/lib/bo-loc";
@@ -144,6 +145,7 @@ export function BoLocClient({
   const [sapXep, setSapXep] = useState<{ cot: keyof DongLoc; giam: boolean }>({ cot: "vonHoa", giam: true });
   const [soDong, setSoDong] = useState(MOI_TRANG);
   const [moNgan, setMoNgan] = useState(false);
+  const { than, ghi } = useTruotDong(`${sapXep.cot}-${sapXep.giam}`);
   // Kéo thanh trượt đổi điều kiện liên tục: núm chạy theo tay ngay, bảng tính sau một nhịp
   const dkTinh = useDeferredValue(dk);
 
@@ -309,9 +311,10 @@ export function BoLocClient({
               {COT.map((c) => (
                 <th key={c.khoa} className={`px-3 py-2 text-right ${c.an ?? ""}`}>
                   <button
-                    onClick={() =>
-                      setSapXep((s) => (s.cot === c.khoa ? { cot: c.khoa, giam: !s.giam } : { cot: c.khoa, giam: true }))
-                    }
+                    onClick={() => {
+                      ghi();
+                      setSapXep((s) => (s.cot === c.khoa ? { cot: c.khoa, giam: !s.giam } : { cot: c.khoa, giam: true }));
+                    }}
                     className="hover:text-chu"
                   >
                     {c.nhan}
@@ -321,9 +324,9 @@ export function BoLocClient({
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody ref={than}>
             {ketQua.slice(0, soDong).map((d) => (
-              <tr key={d.ma} className="border-t border-vien hover:bg-nhan-nhat">
+              <tr key={d.ma} data-ma={d.ma} className="border-t border-vien hover:bg-nhan-nhat">
                 <td className="py-2 pl-2">
                   <NutTheoDoi ma={d.ma} gon />
                 </td>

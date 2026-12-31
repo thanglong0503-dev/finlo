@@ -3,7 +3,7 @@ import { Inter } from "next/font/google";
 import Link from "next/link";
 import { CanhGia } from "@/components/CanhGia";
 import { HoiFinlo } from "@/components/HoiFinlo";
-import { HieuUngCuon } from "@/components/ChuyenDong";
+import { HieuUngCuon, TruotNutChon } from "@/components/ChuyenDong";
 import { GoiYCaiIos } from "@/components/HuongDanIos";
 import { Logo } from "@/components/Logo";
 import { Suspense } from "react";
@@ -74,6 +74,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main className="flex-1">{children}</main>
         <Suspense fallback={null}>
           <HieuUngCuon />
+          <TruotNutChon />
         </Suspense>
         <GoiYCaiIos />
         {/* So giá với các mức báo người dùng đặt, chạy ngầm ở mọi trang */}

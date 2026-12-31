@@ -15,6 +15,7 @@ import { XemNhanh } from "@/components/XemNhanh";
 import { giaNghin, khoiLuong, mauGia, phanTram, thayDoi, trieuDong, tyDong, vonHoa } from "@/lib/dinh-dang";
 import type { BangGia, CoPhieu } from "@/lib/mofi";
 import { useTheoDoi } from "@/lib/theo-doi";
+import { useTruotDong } from "@/lib/truot-dong";
 
 const SAN = ["Tất cả", "HOSE", "HNX", "UPCOM", "Theo dõi"] as const;
 const MOI_TRANG = 50;
@@ -142,8 +143,11 @@ export function BangGiaClient({ duLieuDau, tongMa, logoDau }: { duLieuDau: BangG
   const dongXem = useCallback(() => setDangXem(null), []);
   const cotTich = `w-8 py-2 pl-3 ${chonMa || soSanh.length ? "" : "hidden sm:table-cell"}`;
 
-  const doiSapXep = (cot: string) =>
+  const { than, ghi } = useTruotDong(`${sapXep.cot}-${sapXep.giam}`);
+  const doiSapXep = (cot: string) => {
+    ghi();
     setSapXep((s) => (s.cot === cot ? { cot, giam: !s.giam } : { cot, giam: cot !== "ma" }));
+  };
 
   return (
     <>
@@ -224,7 +228,7 @@ export function BangGiaClient({ duLieuDau, tongMa, logoDau }: { duLieuDau: BangG
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-vien">
+          <tbody ref={than} className="divide-y divide-vien">
             {ds.slice(0, soDong).map((cp) => {
               const mau = mauGia(cp);
               const rong = nnRong(cp);
@@ -233,6 +237,7 @@ export function BangGiaClient({ duLieuDau, tongMa, logoDau }: { duLieuDau: BangG
                 <tr
                   key={cp.ma}
                   id={`dong-${cp.ma}`}
+                  data-ma={cp.ma}
                   onClick={(e) => !(e.target as HTMLElement).closest("a,button,input,label") && setDangXem(cp.ma)}
                   className={`cursor-pointer scroll-my-32 ${dangXem === cp.ma ? "bg-nen-noi" : "hover:bg-nhan-nhat"}`}
                 >

@@ -24,7 +24,7 @@ function O({ x, mau = "", dam = false, gach = false, children }: { x: number; ma
   return (
     <td className={`px-1.5 py-1 text-right tabular-nums whitespace-nowrap ${gach ? "border-l border-vien" : ""} ${dam ? "font-semibold" : ""} ${mau}`}>
       {x ? (
-        <GiaChop gia={x} className="block rounded-sm px-1">
+        <GiaChop gia={x} lan={false} className="block rounded-sm px-1">
           {children}
         </GiaChop>
       ) : null}

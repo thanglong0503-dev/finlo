@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 // Hiệu ứng chuyển động dùng chung.
 // - HieuUngCuon: phần tử có lớp "hien-dan" trượt lên và hiện dần khi cuộn tới (đặt một lần trong layout).
 //   Chỉ ẩn trước khi JavaScript chạy được (lớp co-cd trên <html>), nên tắt JavaScript vẫn đọc được nội dung.
+// - TruotNutChon: nền của nút đang chọn trượt sang nút vừa bấm, cho mọi nhóm nút viên thuốc (đặt một lần trong layout).
 // - SoChay: con số đếm từ 0 lên khi xuất hiện trên màn hình.
 // Người dùng bật "giảm chuyển động" trong hệ điều hành thì mọi thứ hiện ngay, không chạy.
 
@@ -42,6 +43,38 @@ export function HieuUngCuon() {
       cancelAnimationFrame(hen);
     };
   }, [duongDan]);
+  return null;
+}
+
+// Nhóm nút viên thuốc là khung "rounded-full p-1", nút đang chọn mang lớp bg-chu. Nghe bấm chuột ở cấp trang nên
+// không phải sửa từng nhóm; không chạy được thì nút vẫn đổi màu như thường.
+// Ý tưởng tham khảo Lucian UX/UI Prompt #039 (MIT).
+export function TruotNutChon() {
+  useEffect(() => {
+    const bam = (e: MouseEvent) => {
+      const moi = (e.target as Element).closest?.("button");
+      const khung = moi?.parentElement;
+      if (!moi || !khung?.classList.contains("rounded-full") || !khung.classList.contains("p-1") || giamChuyenDong()) return;
+      const cu = khung.querySelector<HTMLElement>(":scope > button.bg-chu");
+      if (!cu || cu === moi) return;
+      const [x, rong] = [cu.offsetLeft, cu.offsetWidth];
+      // Khung hình kế tiếp React đã đổi xong nút đang chọn mà màn hình chưa kịp vẽ
+      requestAnimationFrame(() => {
+        if (!moi.isConnected || !moi.classList.contains("bg-chu")) return;
+        cu.removeAttribute("data-truot");
+        moi.style.setProperty("--truot-x", `${x - moi.offsetLeft}px`);
+        moi.style.setProperty("--truot-rong", `${rong}px`);
+        moi.setAttribute("data-truot", "");
+      });
+    };
+    const xong = (e: AnimationEvent) => e.animationName === "truot-nut" && (e.target as Element).removeAttribute("data-truot");
+    document.addEventListener("click", bam, true);
+    document.addEventListener("animationend", xong);
+    return () => {
+      document.removeEventListener("click", bam, true);
+      document.removeEventListener("animationend", xong);
+    };
+  }, []);
   return null;
 }
 

@@ -44,6 +44,78 @@ function useGiaNam(ma: string) {
   return kho.get(ma) ?? (kq?.ma === ma ? kq.diem : null);
 }
 
+const ngayDep = (ngay: string) => ngay.split("-").reverse().join("/");
+
+// Đường giá rê được: phần đã qua giữ màu, phần sau mờ đi, dòng dưới đọc ngày và giá tại chỗ đang rê.
+// Ý tưởng tham khảo Lucian UX/UI Prompt #096 (MIT).
+function DuongRe({ ma, doan }: { ma: string; doan: { ngay: string; gia: number }[] }) {
+  const [re, setRe] = useState<number | null>(null);
+  const n = doan.length - 1;
+  const cao = Math.max(...doan.map((d) => d.gia));
+  const thap = Math.min(...doan.map((d) => d.gia));
+  const i = re ?? n;
+  const doi = (doan[i].gia / doan[0].gia - 1) * 100;
+  const mau = doan[n].gia >= doan[0].gia ? "text-tang" : "text-giam"; // màu theo cả đoạn, rê không làm đổi màu
+  const y = (g: number) => 4 + (1 - (g - thap) / (cao - thap || 1)) * 92;
+  const x = (k: number) => (k / Math.max(1, n)) * 300;
+  const toaDo = doan.map((d, k) => `${x(k).toFixed(1)},${y(d.gia).toFixed(1)}`);
+  const qua = toaDo.slice(0, i + 1).join(" ");
+  const chuot = (e: React.PointerEvent<HTMLDivElement>) => {
+    const o = e.currentTarget.getBoundingClientRect();
+    setRe(Math.round(Math.min(1, Math.max(0, (e.clientX - o.left) / o.width)) * n));
+  };
+  const thoi = () => setRe(null);
+  return (
+    <>
+      <div
+        role="slider"
+        tabIndex={0}
+        aria-label={`Giá ${ma} theo ngày, phím mũi tên trái phải để dò`}
+        aria-valuemin={0}
+        aria-valuemax={n}
+        aria-valuenow={i}
+        aria-valuetext={`${ngayDep(doan[i].ngay)}: ${giaNghin(doan[i].gia)}, ${phanTram(doi)}`}
+        className={`relative h-32 cursor-crosshair touch-pan-y select-none ${mau}`}
+        onPointerDown={chuot}
+        onPointerMove={chuot}
+        onPointerLeave={thoi}
+        onPointerCancel={thoi}
+        onPointerUp={(e) => e.pointerType !== "mouse" && thoi()}
+        onBlur={thoi}
+        onKeyDown={(e) => {
+          const buoc = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+          if (!buoc) return;
+          e.preventDefault();
+          setRe(Math.min(n, Math.max(0, i + buoc)));
+        }}
+      >
+        <svg viewBox="0 0 300 100" preserveAspectRatio="none" className="h-full w-full" aria-hidden>
+          <polygon points={`0,100 ${qua} ${x(i)},100`} fill="currentColor" opacity="0.12" />
+          {re != null && <polyline points={toaDo.slice(i).join(" ")} fill="none" stroke="currentColor" strokeWidth="1.8" vectorEffect="non-scaling-stroke" opacity="0.3" />}
+          <polyline points={qua} fill="none" stroke="currentColor" strokeWidth="1.8" vectorEffect="non-scaling-stroke" />
+        </svg>
+        {re != null && (
+          <div className="pointer-events-none absolute inset-y-0 w-px bg-chu-phu/50" style={{ left: `${(i / Math.max(1, n)) * 100}%` }}>
+            <span className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-nen bg-current" style={{ top: `${y(doan[i].gia)}%` }} />
+          </div>
+        )}
+      </div>
+      <p className="mt-2 flex justify-between text-[12px] text-chu-phu tabular-nums">
+        {re == null ? (
+          <span>
+            Thấp {giaNghin(thap)} · Cao {giaNghin(cao)}
+          </span>
+        ) : (
+          <span>
+            {ngayDep(doan[i].ngay)} · <b className="text-chu">{giaNghin(doan[i].gia)}</b>
+          </span>
+        )}
+        <span className={`font-semibold ${mauTangGiam(doi)}`}>{phanTram(doi)}</span>
+      </p>
+    </>
+  );
+}
+
 function DoThi({ cp, phien }: { cp: CoPhieu; phien: Phien | null }) {
   const nam = useGiaNam(cp.ma);
   const [khoang, setKhoang] = useState(91);
@@ -52,29 +124,12 @@ function DoThi({ cp, phien }: { cp: CoPhieu; phien: Phien | null }) {
   else if (!nam) than = <div className="h-32 animate-pulse rounded-2xl bg-nen-phu" />;
   else {
     const cuoi = nam.at(-1)?.[0] ?? 0;
-    const doan = nam.filter((d) => d[0] >= cuoi - khoang * 86400).map((d) => d[1]);
+    const doan = nam.filter((d) => d[0] >= cuoi - khoang * 86400).map(([giay, gia]) => ({ ngay: ngayVN(giay), gia }));
     // Điểm cuối luôn là giá đang hiện trong bảng
-    if (phien && ngayVN(cuoi) >= phien.ngay) doan.pop();
-    doan.push(cp.gia);
-    const cao = Math.max(...doan);
-    const thap = Math.min(...doan);
-    const doi = (cp.gia / doan[0] - 1) * 100;
-    const toaDo = doan.map((g, i) => `${((i / Math.max(1, doan.length - 1)) * 300).toFixed(1)},${(4 + (1 - (g - thap) / (cao - thap || 1)) * 92).toFixed(1)}`).join(" ");
-    const mau = doi >= 0 ? "text-tang" : "text-giam";
-    than = (
-      <>
-        <svg viewBox="0 0 300 100" preserveAspectRatio="none" className={`h-32 w-full ${mau}`} role="img" aria-label={`Giá ${cp.ma} thay đổi ${phanTram(doi)}`}>
-          <polygon points={`0,100 ${toaDo} 300,100`} fill="currentColor" opacity="0.12" />
-          <polyline points={toaDo} fill="none" stroke="currentColor" strokeWidth="1.8" vectorEffect="non-scaling-stroke" />
-        </svg>
-        <p className="mt-2 flex justify-between text-[12px] text-chu-phu tabular-nums">
-          <span>
-            Thấp {giaNghin(thap)} · Cao {giaNghin(cao)}
-          </span>
-          <span className={`font-semibold ${mau}`}>{phanTram(doi)}</span>
-        </p>
-      </>
-    );
+    const homNay = phien?.ngay ?? doan.at(-1)?.ngay ?? "";
+    if (doan.length && doan[doan.length - 1].ngay >= homNay) doan.pop();
+    doan.push({ ngay: homNay, gia: cp.gia });
+    than = <DuongRe key={`${cp.ma}-${khoang}`} ma={cp.ma} doan={doan} />;
   }
   return (
     <div>
