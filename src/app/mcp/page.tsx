@@ -77,7 +77,7 @@ export default function TrangMcp() {
       <div className="grid gap-3 sm:grid-cols-3">
         {[
           { so: String(TONG), nhan: "công cụ chỉ đọc dữ liệu" },
-          { so: "1.500+", nhan: "mã HOSE, HNX, UPCOM" },
+          { so: "1.500+", nhan: "mã HOSE, UPCOM" },
           { so: "0", nhan: "thao tác đặt lệnh hay sửa dữ liệu" },
         ].map((o) => (
           <div key={o.nhan} className="rounded-3xl bg-nen-phu p-6">

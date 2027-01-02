@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 const TINH_NANG = [
-  { ten: "Bảng giá và tổng quan thị trường", moTa: "Hơn 1.500 mã HOSE, HNX, UPCOM, chỉ số, độ rộng, khối ngoại, bản đồ ngành.", href: "/bang-gia" },
+  { ten: "Bảng giá và tổng quan thị trường", moTa: "Hơn 1.500 mã HOSE, UPCOM, chỉ số, độ rộng, khối ngoại, bản đồ ngành.", href: "/bang-gia" },
   { ten: "Phân tích từng mã", moTa: "Hồ sơ doanh nghiệp, báo cáo tài chính, phân tích kỹ thuật, so sánh ngành, giao dịch nội bộ, giả định đầu tư.", href: "/co-phieu/FPT" },
   { ten: "Biểu đồ kỹ thuật", moTa: "Hơn 30 chỉ báo có tham số chỉnh được, bộ chỉ báo riêng FL và các bộ mẫu bật một chạm.", href: "/bieu-do" },
   { ten: "Bộ lọc, so sánh, lịch sự kiện", moTa: "Lọc theo định giá và tăng trưởng, chồng nhiều mã trên một biểu đồ, lịch cổ tức và đáo hạn.", href: "/bo-loc" },

@@ -14,7 +14,7 @@ const CAY: Omit<NhomMenu, "trang">[] = [
         ten: "Toàn cảnh",
         trang: [
           { href: "/thi-truong", nhan: "Tổng quan", moTa: "Chỉ số, bản đồ nhiệt, độ rộng, khối ngoại, phái sinh, thế giới", tuKhoa: "thi truong hom nay tong quan vn-index ban do nhiet the gioi hang hoa" },
-          { href: "/chi-so", nhan: "Chỉ số", moTa: "VN-INDEX, VN30, HNX… và P/E toàn thị trường", tuKhoa: "vnindex vn30 hnx upcom pe thi truong" },
+          { href: "/chi-so", nhan: "Chỉ số", moTa: "VN-INDEX, VN30, UPCoM và P/E toàn thị trường", tuKhoa: "vnindex vn30 hnx upcom pe thi truong" },
           { href: "/nganh", nhan: "Ngành", moTa: "Bản đồ nhiệt 34 ngành, P/E ngành", tuKhoa: "nganh heatmap ban do nhiet" },
           { href: "/ban-tin", nhan: "Bản tin cuối phiên", moTa: "Tóm tắt phiên mỗi ngày: chỉ số, ngành, khối ngoại, tín hiệu mới", tuKhoa: "ban tin cuoi phien tom tat hom nay thi truong dong cua" },
         ],

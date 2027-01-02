@@ -17,7 +17,7 @@ import type { BangGia, CoPhieu } from "@/lib/mofi";
 import { useTheoDoi } from "@/lib/theo-doi";
 import { useTruotDong } from "@/lib/truot-dong";
 
-const SAN = ["Tất cả", "HOSE", "HNX", "UPCOM", "Theo dõi"] as const;
+const SAN = ["Tất cả", "HOSE", "UPCOM", "Theo dõi"] as const;
 const MOI_TRANG = 50;
 
 // Nước ngoài mua ròng (triệu đồng) và tỷ lệ mua chủ động (%)

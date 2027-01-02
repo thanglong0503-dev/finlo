@@ -21,7 +21,7 @@ const LOI_TAT = [
 
 export default function TrangThiTruong() {
   return (
-    <div className="pt-6 pb-16">
+    <div className="relative isolate pt-6 pb-16">
       <div className="mx-auto mb-5 flex max-w-7xl flex-wrap items-end justify-between gap-3 px-4">
         <div>
           <h1 className="text-3xl font-bold tracking-[-0.03em]">Thị trường hôm nay</h1>

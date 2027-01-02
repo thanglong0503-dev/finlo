@@ -33,7 +33,7 @@ const COT: Cot[] = [
 ];
 
 const MOI_TRANG = 50;
-const SAN = ["", "HOSE", "HNX", "UPCOM"];
+const SAN = ["", "HOSE", "UPCOM"];
 type NganhGon = { khoa: string; ten: string };
 
 // Toàn bộ điều kiện: hiện thẳng trên trang ở máy tính, nằm trong ngăn kéo ở điện thoại

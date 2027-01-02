@@ -5,7 +5,7 @@ import { BieuDoNen } from "@/components/BieuDoNen";
 import { BieuDoSo } from "@/components/BieuDoSo";
 import { diem, khoiLuong, mauTangGiam, phanTram, thayDoi } from "@/lib/dinh-dang";
 import { nenChoBieuDo, thuaDan } from "@/lib/nen-gan-day";
-import { layChiSo, layNenChiSo, layPeThiTruong, type Nen } from "@/lib/mofi";
+import { CHI_SO_DA_DUNG, layChiSo, layNenChiSo, layPeThiTruong, type Nen } from "@/lib/mofi";
 
 const NGAY = 86400;
 
@@ -79,6 +79,11 @@ export async function TrangChiSo({ ma }: { ma: string }) {
         <div>
           <p className="nhan-muc">Chỉ số</p>
           <h1 className="mt-1 text-3xl font-bold tracking-[-0.03em]">{duLieu.ten}</h1>
+          {CHI_SO_DA_DUNG.includes(ma) && (
+            <p className="mt-2 max-w-xl text-chu-phu">
+              Chỉ số đã ngừng: cổ phiếu HNX giao dịch phiên cuối ngày 23/12/2026 và chuyển sang HOSE từ 28/12/2026. Trang này giữ lại lịch sử để tra cứu.
+            </p>
+          )}
         </div>
         {hienTai && (
           <div className="text-right">

@@ -7,6 +7,8 @@ import { DuongNho } from "@/components/DuongNho";
 import { KhoiMo } from "@/components/KhungCho";
 import { BanDoNhietMa, type OMa } from "@/components/thi-truong/BanDoNhietMa";
 import { BieuDoChiSo, type ChuoiChiSo } from "@/components/thi-truong/BieuDoChiSo";
+import { CucQuang, ChuSuong } from "@/components/thi-truong/TrangTri";
+import { DongHat, OTienSo, VungSang, XepChong } from "@/components/thi-truong/HieuUng";
 import { CoPhieuNoiBat, type DongNoiBat, type KhoaNoiBat } from "@/components/thi-truong/CoPhieuNoiBat";
 import { DongHoPhien } from "@/components/trang-chu/DongHoPhien";
 import { TheoDoiGon } from "@/components/trang-chu/TheoDoiGon";
@@ -18,13 +20,14 @@ import { mauNhiet, tongHopNganh } from "@/lib/nganh";
 import { layDanhSachKhac } from "@/lib/ro-ma";
 import { LOAI_SU_KIEN, suKienLich, type LoaiSuKien } from "@/lib/su-kien";
 import { layTheGioi, type GiaTheGioi } from "@/lib/the-gioi";
+import { layThiTruongTienSo } from "@/lib/tien-so";
 
 export function KhungChoTongQuan() {
   return (
     <div className="mx-auto max-w-7xl px-4">
       <KhoiMo className="h-12 rounded-2xl" />
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {Array.from({ length: 6 }, (_, i) => (
+      <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
           <KhoiMo key={i} className="h-28 rounded-2xl" />
         ))}
       </div>
@@ -39,7 +42,7 @@ export function KhungChoTongQuan() {
 // Một ô trong lưới: thanh tiêu đề thấp, chữ thường, liên kết phụ bên phải
 function O({ ten, phu, href, children, className = "", id }: { ten: string; phu?: ReactNode; href?: string; children: ReactNode; className?: string; id?: string }) {
   return (
-    <section id={id} className={`flex min-w-0 scroll-mt-20 flex-col overflow-hidden rounded-2xl bg-nen-phu ${className}`}>
+    <section id={id} className={`vien-sang flex min-w-0 scroll-mt-20 flex-col overflow-hidden rounded-2xl bg-nen-phu ${className}`}>
       <header className="flex h-11 shrink-0 items-center gap-2 border-b border-vien px-4">
         <h3 className="shrink-0 text-[15px] font-semibold whitespace-nowrap">{ten}</h3>
         {phu && <span className="min-w-0 truncate text-[11px] text-chu-phu">{phu}</span>}
@@ -57,7 +60,7 @@ function O({ ten, phu, href, children, className = "", id }: { ten: string; phu?
 // Ô số liệu nhỏ: nhãn bên trái, ghi chú bên phải, nội dung bên dưới
 function The({ nhan, phu, children }: { nhan: string; phu?: string; children: ReactNode }) {
   return (
-    <section className="min-w-0 rounded-2xl bg-nen-phu p-4">
+    <section className="vien-sang min-w-0 rounded-2xl bg-nen-phu p-4">
       <p className="flex items-center justify-between gap-2 text-[12px]">
         <span className="font-semibold">{nhan}</span>
         {phu && <span className="truncate text-[11px] text-chu-phu">{phu}</span>}
@@ -100,13 +103,14 @@ const SU_KIEN_BO: LoaiSuKien[] = ["quyen-chon", "halving"]; // lịch riêng c�
 
 export async function BangDieuKhien() {
   await connection();
-  const [bangGia, chiSo, nganh, tin, vang, tienSo, theGioi, khac] = await Promise.all([
+  const [bangGia, chiSo, nganh, tin, vang, tienSo, coinSong, theGioi, khac] = await Promise.all([
     layBangGia(),
     layChiSo(),
     layNganh().catch(() => null),
     layTin().catch(() => null),
     layBangVang().catch(() => null),
     layTienSo().catch(() => null),
+    layThiTruongTienSo(),
     layTheGioi().catch(() => null),
     layDanhSachKhac().catch(() => null),
   ]);
@@ -194,7 +198,7 @@ export async function BangDieuKhien() {
   };
 
   // Độ rộng theo sàn
-  const doRong = ["HOSE", "HNX", "UPCOM"].map((san) => {
+  const doRong = ["HOSE", "UPCOM"].map((san) => {
     const nhom = coGD.filter((c) => c.san === san);
     const tang = nhom.filter((c) => c.phanTram > 0).length;
     const giam = nhom.filter((c) => c.phanTram < 0).length;
@@ -278,15 +282,20 @@ export async function BangDieuKhien() {
         ]
       : []),
     ...(vang ? [{ ten: "Vàng thế giới", href: "/kim-loai-quy", gia: `${usd(vang.theGioi.usdOz)} USD/oz`, pt: null }] : []),
-    ...(tienSo ?? []).map((t) => ({ ten: t.ten, href: `/tai-san-so/${t.ma}`, gia: `${usd(t.gia)} USD`, pt: t.phanTram })),
   ];
+  // Giá Mofi là giá đóng cửa ngày, có lúc trễ cả nghìn USD: ưu tiên giá 24 giờ của CoinGecko, trình duyệt sẽ nối tiếp bằng Binance
+  const hatCoin = (tienSo ?? []).map((t) => {
+    const c = coinSong?.coin.find((x) => x.ma.toUpperCase() === t.ma);
+    return { ma: t.ma, ten: t.ten, gia: c?.gia ?? t.gia, pt: c?.p24 ?? t.phanTram };
+  });
 
   const capNhat = bangGia.phien
     ? `${bangGia.phien.gio} ${bangGia.phien.ngay.split("-").reverse().slice(0, 2).join("/")}`
     : new Date(bangGia.capNhat).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
 
   return (
-    <div className="mx-auto max-w-7xl px-4">
+    <VungSang className="mx-auto max-w-7xl px-4">
+      <CucQuang tang={soTang} giam={soGiam} />
       {/* Dòng phiên: trạng thái + một câu tóm tắt có số */}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-2xl bg-nen-phu px-4 py-3">
         <DongHoPhien />
@@ -311,12 +320,12 @@ export async function BangDieuKhien() {
       </div>
 
       {/* Dải chỉ số và hợp đồng phái sinh gần nhất */}
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {chiSo.map((cs) => (
           <Link
             key={cs.ma}
             href={cs.ma === "VNINDEX" ? "/chi-so" : `/chi-so/${cs.ma}`}
-            className="the-noi group flex min-w-0 flex-col gap-2 rounded-2xl bg-nen-phu px-4 py-3 hover:bg-nen-noi"
+            className="the-kinh group flex min-w-0 flex-col gap-2 rounded-2xl bg-nen-phu px-4 py-3 hover:bg-nen-noi"
           >
             <div className="min-w-0">
               <p className="text-[11px] text-chu-phu group-hover:text-chu">{cs.ten}</p>
@@ -333,7 +342,7 @@ export async function BangDieuKhien() {
         {f1m && (
           <Link
             href="/bieu-do?loai=ck&ma=VN30F1M"
-            className="the-noi group flex min-w-0 flex-col gap-1 rounded-2xl bg-nen-phu px-4 py-3 hover:bg-nen-noi"
+            className="the-kinh group flex min-w-0 flex-col gap-1 rounded-2xl bg-nen-phu px-4 py-3 hover:bg-nen-noi"
           >
             <p className="text-[11px] text-chu-phu group-hover:text-chu">VN30F1M</p>
             <p className="so truncate text-[17px] font-semibold">{diem(f1m.diem)}</p>
@@ -367,11 +376,18 @@ export async function BangDieuKhien() {
         <O ten="Điểm nhấn phiên" phu="tự động từ số liệu">
           <div className="flex-1 divide-y divide-vien">
             {vni && (
-              <p className="p-4 leading-relaxed">
-                VN-Index {vni.thayDoi >= 0 ? "tăng" : "giảm"} <b className="so">{diem(Math.abs(vni.thayDoi))}</b> điểm (
-                <span className={`so ${mauTangGiam(vni.phanTram)}`}>{phanTram(vni.phanTram)}</span>) về <b className="so">{diem(vni.diem)}</b>, độ rộng{" "}
-                {nghieng.toLowerCase()} với <span className="so">{soTang}</span> mã tăng và <span className="so">{soGiam}</span> mã giảm.
-              </p>
+              <ChuSuong
+                className="p-4 text-[17px] leading-relaxed font-semibold"
+                doan={[
+                  { t: `VN-Index ${vni.thayDoi >= 0 ? "tăng" : "giảm"} ` },
+                  { t: `${diem(Math.abs(vni.thayDoi))} điểm (${phanTram(vni.phanTram)})`, lop: `so ${mauTangGiam(vni.phanTram)}` },
+                  { t: ` về ${diem(vni.diem)}, độ rộng ${nghieng.toLowerCase()} với ` },
+                  { t: `${soTang} mã tăng`, lop: "so text-tang" },
+                  { t: " và " },
+                  { t: `${soGiam} mã giảm`, lop: "so text-giam" },
+                  { t: "." },
+                ]}
+              />
             )}
             {diemNhan.map((x) => (
               <p key={x.nhan} className="px-4 py-3 leading-relaxed text-chu-phu">
@@ -387,9 +403,10 @@ export async function BangDieuKhien() {
       </div>
 
       {/* Bốn ô sức khoẻ phiên */}
-      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <XepChong className="mt-3 flex flex-col gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-4">
         <The nhan="Độ rộng" phu={nghieng}>
-          <div className="mt-3 space-y-2.5">
+          <DongHat so={{ tran: soTran, tang: soTang, dung: soDung, giam: soGiam, san: soSan }} />
+          <div className="mt-2 space-y-1.5">
             {doRong.map((r) => (
               <div key={r.san}>
                 <p className="flex justify-between text-[11px]">
@@ -443,7 +460,7 @@ export async function BangDieuKhien() {
             ))}
           </ul>
         </The>
-      </div>
+      </XepChong>
 
       {/* Bản đồ nhiệt cổ phiếu */}
       <O ten="Bản đồ nhiệt thị trường" phu="gom theo ngành, màu theo % hôm nay" className="mt-3">
@@ -534,6 +551,7 @@ export async function BangDieuKhien() {
                   {x.pt != null && <p className={`so text-[12px] ${mauTangGiam(x.pt)}`}>{phanTram(x.pt)}</p>}
                 </Link>
               ))}
+              <OTienSo ds={hatCoin} />
             </div>
           </O>
         </div>
@@ -664,6 +682,6 @@ export async function BangDieuKhien() {
         </span>
         <span className="ml-auto hidden md:inline">Dữ liệu tham khảo, không phải khuyến nghị đầu tư</span>
       </div>
-    </div>
+    </VungSang>
   );
 }

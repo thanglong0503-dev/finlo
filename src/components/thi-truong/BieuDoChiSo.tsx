@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { BieuDoDuong } from "@/components/BieuDoDuong";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { DuongSang } from "@/components/thi-truong/DuongSang";
 import { diem, mauTangGiam, phanTram } from "@/lib/dinh-dang";
 
 export type ChuoiChiSo = { ma: string; ten: string; diem: { time: number; value: number }[] };
@@ -20,8 +20,12 @@ export function BieuDoChiSo({ ds }: { ds: ChuoiChiSo[] }) {
   const [ma, datMa] = useState(ds[0]?.ma);
   const [so, datSo] = useState(63);
   const cs = ds.find((x) => x.ma === ma) ?? ds[0];
-  const duong = useMemo(() => [{ ten: cs?.ten ?? "", diem: cs?.diem.slice(-so) ?? [] }], [cs, so]);
-  const diemKy = duong[0].diem;
+  const diemKy = useMemo(() => cs?.diem.slice(-so) ?? [], [cs, so]);
+  // Con số lớn chạy theo đầu nét vẽ; ghi thẳng vào thẻ vì đổi tới 60 lần mỗi giây
+  const soLon = useRef<HTMLSpanElement>(null);
+  const khiVe = useCallback((x: number) => {
+    if (soLon.current) soLon.current.textContent = diem(x);
+  }, []);
   if (diemKy.length < 2) return null;
   const cuoi = diemKy[diemKy.length - 1].value;
   const trongKy = (cuoi / diemKy[0].value - 1) * 100;
@@ -41,12 +45,12 @@ export function BieuDoChiSo({ ds }: { ds: ChuoiChiSo[] }) {
         ))}
       </div>
       <p className="mt-3 flex flex-wrap items-baseline gap-x-3 px-1">
-        <span className="so text-[28px] leading-none font-bold">{diem(cuoi)}</span>
+        <span key={`${cs.ma}${so}`} ref={soLon} className="so text-[28px] leading-none font-bold">{diem(cuoi)}</span>
         <span className={`so text-[13px] ${mauTangGiam(trongKy)}`}>{phanTram(trongKy)}</span>
         <span className="text-[12px] text-chu-phu">trong kỳ</span>
       </p>
       <div className="mt-2">
-        <BieuDoDuong key={`${cs.ma}${so}`} duong={duong} dinhDang={dinhDang} cao={300} />
+        <DuongSang diem={diemKy} tang={trongKy >= 0} dinhDang={dinhDang} cao={300} khiVe={khiVe} />
       </div>
     </div>
   );

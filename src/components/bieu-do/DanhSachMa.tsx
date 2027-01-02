@@ -14,7 +14,7 @@ import { useTheoDoi } from "@/lib/theo-doi";
 const SO_DONG = 80;
 
 // Bộ lọc chứng khoán kiểu Mofi: sàn hoặc rổ chỉ số, ngành, và các nhóm ETF / phái sinh / chứng quyền
-const SAN_RO = ["HOSE", "HNX", "UPCOM", "VN30", "VN100", "HNX30", "VNDIAMOND", "VNFINLEAD", "VNFINSELECT"];
+const SAN_RO = ["HOSE", "UPCOM", "VN30", "VN100", "VNDIAMOND", "VNFINLEAD", "VNFINSELECT"];
 type Nhom = "cp" | "etf" | "phaiSinh" | "chungQuyen";
 const NHOM: { ma: Exclude<Nhom, "cp">; nhan: string }[] = [
   { ma: "etf", nhan: "ETF" },
@@ -187,7 +187,7 @@ export function DanhSachMa({
             className={`h-7 max-w-[7.5rem] rounded-full border bg-nen px-2 outline-none ${sanRo && nhom === "cp" ? "border-nhan text-nhan" : "border-vien"}`}
           >
             <option value="">Sàn / Rổ</option>
-            {SAN_RO.filter((x) => x === "HOSE" || x === "HNX" || x === "UPCOM" || khac?.ro[x]).map((x) => (
+            {SAN_RO.filter((x) => x === "HOSE" || x === "UPCOM" || khac?.ro[x]).map((x) => (
               <option key={x} value={x}>
                 {x}
               </option>

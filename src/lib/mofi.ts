@@ -382,7 +382,11 @@ type AnhChupChiSoTho = {
 };
 
 // Tên chỉ số trong ảnh chụp khác khoá trong chi-so.json
-const MA_CHI_SO_ANH: Record<string, string> = { HNXIndex: "HNX", UpcomIndex: "UPCOM", UPCOMINDEX: "UPCOM" };
+const MA_CHI_SO_ANH: Record<string, string> = { UpcomIndex: "UPCOM", UPCOMINDEX: "UPCOM", HNXUpcomIndex: "UPCOM" };
+
+// Cổ phiếu HNX giao dịch phiên cuối ngày 23/12/2026 rồi chuyển hết sang HOSE từ 28/12/2026, hai chỉ số này không còn chạy.
+// Lịch sử vẫn xem được ở /chi-so/HNX, chỉ không hiện chung với các chỉ số đang giao dịch.
+export const CHI_SO_DA_DUNG = ["HNX", "HNX30"];
 
 const layAnhChupChiSoLuu = luuChung("ảnh chụp chỉ số", NUA_PHUT, () => timAnhChup<AnhChupChiSoTho>("chi-so"));
 const layAnhChupChiSo = () => layAnhChupChiSoLuu().catch(() => null);
@@ -394,7 +398,7 @@ const layChiSoTho = luuChung("lịch sử chỉ số", PHUT, () => layJson<ChiSo
 export const layChiSo = luuChung("chỉ số", NUA_PHUT, async (): Promise<ChiSo[]> => {
   const [data, anh] = await Promise.all([layChiSoTho(), layAnhChupChiSo()]);
   const theoMa = new Map((anh?.ds ?? []).map((x) => [MA_CHI_SO_ANH[x.ma] ?? x.ma.toUpperCase(), x]));
-  return Object.entries(data.indices).map(([ma, cs]) => {
+  return Object.entries(data.indices).filter(([ma]) => !CHI_SO_DA_DUNG.includes(ma)).map(([ma, cs]) => {
     const n = cs.c.length;
     let diem = cs.c[n - 1] / 1000;
     let truoc = cs.c[n - 2] / 1000;

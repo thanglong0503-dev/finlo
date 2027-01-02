@@ -94,6 +94,38 @@ export function BanDoNhietMa({ ds }: { ds: OMa[] }) {
     return () => quan.disconnect();
   }, []);
 
+  // Các ô lật ra thành sóng từ góc trái khi cuộn tới, và mỗi lần đổi rổ hoặc cách tính cỡ ô
+  const coO = rong > 0;
+  useEffect(() => {
+    const o = khung.current;
+    if (!o || !coO) return;
+    const io = new IntersectionObserver(
+      ([x]) => {
+        if (!x.isIntersecting) return;
+        io.disconnect();
+        o.dataset.hien = ""; // ghi thẳng vào thẻ, khỏi vẽ lại cả trăm ô ngay lúc hiệu ứng bắt đầu
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const { clientWidth: w, clientHeight: h } = o;
+        const lat = [
+          { opacity: 0, transform: "perspective(600px) rotateY(-70deg) scale(0.86)" },
+          { opacity: 1, offset: 0.5 },
+          { opacity: 1, transform: "none" },
+        ];
+        // Đo hết rồi mới chạy; ô nhỏ chỉ hiện dần, vì lật cả trăm ô làm máy yếu bị giật mà mắt không thấy khác
+        const viec = [...o.querySelectorAll<HTMLElement>("[data-o]")].map((el) => ({
+          el,
+          tre: (el.offsetLeft / w + el.offsetTop / h) * 480,
+          to: el.offsetWidth * el.offsetHeight > 5000,
+        }));
+        for (const { el, tre, to } of viec)
+          el.animate(to ? lat : [{ opacity: 0 }, { opacity: 1 }], { duration: 620, delay: tre, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "backwards" });
+      },
+      { threshold: 0.12 },
+    );
+    io.observe(o);
+    return () => io.disconnect();
+  }, [coO, ro, theo]);
+
   const cao = rong && rong < 640 ? 640 : 560;
   const nhom = useMemo(() => {
     const gom = new Map<string, OMa[]>();
@@ -132,10 +164,10 @@ export function BanDoNhietMa({ ds }: { ds: OMa[] }) {
           ))}
         </span>
       </div>
-      <div ref={khung} className="relative overflow-hidden rounded-lg" style={{ height: cao }}>
+      <div ref={khung} className="ban-do-nhiet relative overflow-hidden rounded-lg" style={{ height: cao }}>
         {rong > 0 &&
           nhom.map((n) => (
-            <div key={n.ten}>
+            <div key={n.ten} className="nhom-nhiet">
               {n.dauDe > 0 && (
                 <p className="absolute truncate px-1.5 text-[11px] leading-[18px] font-semibold" style={{ left: n.x, top: n.y, width: n.w }}>
                   {n.ten} <span className="so font-normal text-chu-phu">{phanTram(n.pt)}</span>
@@ -144,6 +176,7 @@ export function BanDoNhietMa({ ds }: { ds: OMa[] }) {
               {n.o.map((o) => (
                 <Link
                   key={o.ma}
+                  data-o
                   prefetch={false}
                   href={`/co-phieu/${o.ma}`}
                   title={`${o.ma} · ${o.ten}: ${phanTram(o.pt)}`}

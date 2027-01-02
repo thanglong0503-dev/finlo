@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BieuDoDuong } from "@/components/BieuDoDuong";
 
 // Chỉ số dùng được để so sánh cùng cổ phiếu
-const CHI_SO = ["VNINDEX", "VN30", "HNX", "HNX30", "UPCOM"];
+const CHI_SO = ["VNINDEX", "VN30", "UPCOM"];
 const TOI_DA = 5;
 
 const KHOANG = [

@@ -550,3 +550,244 @@ html.co-cd .hien-dan.da-hien {
     transition: none;
   }
 }
+
+/* ---------------- Hiệu ứng trang Tổng quan (components/thi-truong) ---------------- */
+/* Viền thẻ sáng lên ở phía gần con trỏ; VungSang (HieuUng.tsx) đặt --sx, --sy, --sang */
+.vien-sang {
+  position: relative;
+}
+
+.vien-sang::before,
+.vien-sang::after,
+.the-kinh::after {
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  pointer-events: none;
+  content: "";
+  border-radius: inherit;
+  opacity: var(--sang, 0);
+  transition: opacity 0.35s;
+}
+
+.vien-sang::before {
+  padding: 1.5px;
+  background: radial-gradient(
+    220px circle at var(--sx, 50%) var(--sy, 50%),
+    color-mix(in srgb, var(--nhan) 75%, var(--chu)),
+    color-mix(in srgb, var(--nhan) 35%, transparent) 45%,
+    transparent 72%
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+.vien-sang::after {
+  background: radial-gradient(260px circle at var(--sx, 50%) var(--sy, 50%), color-mix(in srgb, var(--nhan) 7%, transparent), transparent 70%);
+}
+
+/* Thẻ chỉ số nghiêng theo tay, có ánh phản chiếu */
+.the-kinh {
+  position: relative;
+  transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition:
+    transform 0.25s ease-out,
+    background-color 0.2s;
+}
+
+.the-kinh::after {
+  background: radial-gradient(200px circle at var(--sx, 50%) var(--sy, 0%), color-mix(in srgb, var(--chu) 13%, transparent), transparent 68%);
+}
+
+/* Dải sáng sau tiêu đề, màu theo số mã tăng giảm (TrangTri.tsx) */
+.cuc-quang {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 420px;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(#000 30%, transparent);
+  animation: vao-trang 1.4s ease-out;
+}
+
+.cuc-quang i {
+  position: absolute;
+  width: 62%;
+  height: 130%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--mau) 34%, transparent), transparent);
+  opacity: var(--dam);
+  animation: cuc-quang 19s ease-in-out infinite alternate;
+}
+
+.cuc-quang i:nth-child(1) {
+  top: -70%;
+  left: -8%;
+  --mau: var(--chinh);
+}
+
+.cuc-quang i:nth-child(2) {
+  top: -62%;
+  left: 34%;
+  --mau: var(--chinh);
+  animation-duration: 25s;
+  animation-delay: -9s;
+}
+
+.cuc-quang i:nth-child(3) {
+  top: -78%;
+  left: 62%;
+  --mau: var(--phu);
+  opacity: var(--dam-phu);
+  animation-duration: 31s;
+  animation-delay: -17s;
+}
+
+:root[data-theme="light"] .cuc-quang i {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--mau) 22%, transparent), transparent);
+}
+
+@keyframes cuc-quang {
+  from {
+    transform: translate(-12%, -4%) scale(0.92);
+  }
+  to {
+    transform: translate(16%, 10%) scale(1.15);
+  }
+}
+
+/* Điểm cuối của đường giá đập nhẹ như nhịp tim (DuongSang.tsx) */
+.cham-nhip {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  z-index: 3;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+  border-radius: 999px;
+}
+
+.cham-nhip::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: inherit;
+  border-radius: inherit;
+  animation: cham-nhip 2.2s ease-out infinite;
+}
+
+@keyframes cham-nhip {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(4.5);
+  }
+}
+
+/* Bản đồ nhiệt ẩn tới khi cuộn tới (BanDoNhietMa.tsx đặt data-hien rồi cho các ô lật ra) */
+.ban-do-nhiet:not([data-hien]) {
+  opacity: 0;
+}
+
+/* Bản đồ nhiệt: rê vào một ô thì ô khác lùi vào nền, ô cùng ngành mờ ít hơn */
+@media (hover: hover) {
+  .ban-do-nhiet [data-o] {
+    transition: opacity 0.25s;
+  }
+
+  .ban-do-nhiet:has([data-o]:hover) [data-o] {
+    opacity: 0.4;
+  }
+
+  .ban-do-nhiet .nhom-nhiet:has([data-o]:hover) [data-o] {
+    opacity: 0.8;
+  }
+
+  .ban-do-nhiet .nhom-nhiet:has([data-o]:hover) [data-o]:hover {
+    opacity: 1;
+  }
+}
+
+/* Dòng hạt mờ dần ở hai mép; trên điện thoại vẫn cuộn dọc được khi chạm vào */
+.dong-hat {
+  touch-action: pan-y;
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+
+/* Chữ hiện từ sương (TrangTri.tsx) */
+.suong .tu {
+  display: inline-block;
+  white-space: pre;
+}
+
+html.co-cd .suong.hien-dan {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+@keyframes suong {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(8px);
+  }
+}
+
+@media (min-width: 1024px) {
+  .suong .tu {
+    animation: suong 0.8s var(--em) both;
+    animation-delay: calc(var(--i) * 55ms);
+  }
+}
+
+@media (max-width: 1023px) {
+  html.co-cd .suong:not(.da-hien) .tu {
+    opacity: 0;
+  }
+
+  html.co-cd .suong.da-hien .tu {
+    animation: suong 0.8s var(--em) both;
+    animation-delay: calc(var(--i) * 55ms);
+  }
+}
+
+/* Điện thoại: thẻ sau trượt lên đè thẻ trước (XepChong) */
+@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+  .xep-chong > * {
+    position: sticky;
+    top: 72px;
+    transform-origin: 50% 0;
+    box-shadow: 0 -10px 24px color-mix(in srgb, var(--nen) 70%, transparent);
+  }
+
+  .xep-chong > :nth-child(2) {
+    top: 82px;
+  }
+
+  .xep-chong > :nth-child(3) {
+    top: 92px;
+  }
+
+  .xep-chong > :nth-child(4) {
+    top: 102px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cuc-quang,
+  .cuc-quang i,
+  .cham-nhip::after,
+  .suong .tu {
+    animation: none !important;
+  }
+
+  .ban-do-nhiet [data-o] {
+    transition: none;
+  }
+}
